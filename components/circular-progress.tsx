@@ -1,5 +1,7 @@
 'use client'
 
+import { useId } from 'react'
+
 interface CircularProgressProps {
   value: number
   max?: number
@@ -13,77 +15,82 @@ interface CircularProgressProps {
 export function CircularProgress({
   value,
   max = 100,
-  size = 240,
-  strokeWidth = 8,
+  size = 192,
+  strokeWidth = 10,
   label,
   sublabel,
-  color = 'primary',
 }: CircularProgressProps) {
+  const gaugeId = useId()
+  const clampedValue = Math.max(0, Math.min(max, Number.isFinite(value) ? value : 0))
   const radius = (size - strokeWidth) / 2
   const circumference = radius * 2 * Math.PI
-  const strokeDashoffset = circumference - (value / max) * circumference
+  const strokeDashoffset = circumference - (clampedValue / max) * circumference
 
-  const colorMap = {
-    primary: '#7c5cff',
-    accent: '#6366f1',
-    emerald: '#10b981',
-  }
-
-  const gradientId = `gradient-${Math.random()}`
+  const strokeClass =
+    clampedValue >= 75
+      ? 'text-primary'
+      : clampedValue >= 50
+      ? 'text-amber-600 dark:text-amber-400'
+      : clampedValue > 0
+      ? 'text-red-600 dark:text-red-400'
+      : 'text-muted-foreground/40'
 
   return (
-    <div className="flex flex-col items-center justify-center">
+    <div className="flex flex-col items-center justify-center text-center">
       <div className="relative" style={{ width: size, height: size }}>
         <svg
           width={size}
           height={size}
-          className="transform -rotate-90 drop-shadow-lg"
-          style={{
-            filter: `drop-shadow(0 0 20px ${colorMap[color]}33)`,
-          }}
+          viewBox={`0 0 ${size} ${size}`}
+          className="-rotate-90"
+          role="img"
+          aria-labelledby={gaugeId}
         >
-          <defs>
-            <linearGradient id={gradientId} x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor={colorMap[color]} stopOpacity="0.8" />
-              <stop offset="100%" stopColor={colorMap[color]} stopOpacity="0.4" />
-            </linearGradient>
-          </defs>
-          
-          {/* Background circle */}
+          <title id={gaugeId}>Score {Math.round(clampedValue)} out of {max}</title>
+
+          {/* Track circle */}
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="rgba(255, 255, 255, 0.1)"
+            stroke="var(--border)"
             strokeWidth={strokeWidth}
           />
-          
-          {/* Progress circle */}
+
+          {/* Progress arc */}
           <circle
             cx={size / 2}
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke={`url(#${gradientId})`}
+            stroke="currentColor"
             strokeWidth={strokeWidth}
             strokeDasharray={circumference}
             strokeDashoffset={strokeDashoffset}
             strokeLinecap="round"
-            className="transition-all duration-1000 ease-out"
-            style={{
-              filter: `drop-shadow(0 0 10px ${colorMap[color]}80)`,
-            }}
+            className={`${strokeClass} transition-[stroke-dashoffset] duration-700 ease-out`}
           />
         </svg>
 
-        {/* Center content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <div className="text-5xl font-bold gradient-text">{Math.round(value)}</div>
-          {label && <div className="text-sm text-muted-foreground font-medium mt-2">{label}</div>}
-          {sublabel && <div className="text-xs text-muted-foreground mt-1">{sublabel}</div>}
+        {/* Center score readout */}
+        <div className="absolute inset-0 flex flex-col items-center justify-center px-4">
+          <div className="text-4xl font-semibold tracking-tight text-foreground tabular-metrics">
+            {Math.round(clampedValue)}
+          </div>
+          {label && (
+            <div className="text-xs font-medium text-muted-foreground mt-1">
+              {label}
+            </div>
+          )}
         </div>
       </div>
+
+      {sublabel && (
+        <p className="text-xs text-muted-foreground mt-3 max-w-[240px] truncate" title={sublabel}>
+          {sublabel}
+        </p>
+      )}
     </div>
   )
 }

@@ -7,31 +7,51 @@ __v0_jsx-dev-runtime.ts
 .vercel/
 
 # Environment variables (NEVER commit secrets)
-.env*.local
 .env
+.env.local
+.env.*
+!.env.example
+backend/.env
+!backend/.env.example
 
 # Dependencies
 node_modules/
 .pnpm-store/
 
-# Build outputs
+# Build outputs & TypeScript incremental cache
 .next/
 out/
 dist/
+build/
+tsconfig.tsbuildinfo
 
 # Python / Backend
+venv/
+.venv/
+backend/venv/
 __pycache__/
 *.pyc
 *.pyo
 *.pyd
 .Python
 backend/__pycache__/
+
+# Local databases & backups
+*.db
+*.sqlite
+*.sqlite3
+*.backup
 backend/*.db
 backend/ux_analyzer.db
 
-# System files
+# System files, logs, & temporary test artifacts
 .DS_Store
 *.log
+.pytest_cache/
+.coverage
+coverage/
+test-results/
+playwright-report/
 
 # IDE
 .idea/

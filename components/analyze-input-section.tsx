@@ -1,165 +1,127 @@
 'use client'
 
 import { useState } from 'react'
-import { Zap, Upload, AlertCircle, Loader2 } from 'lucide-react'
+import { AlertCircle, ArrowRight, Globe, Loader2, ShieldCheck } from 'lucide-react'
 
 interface AnalyzeInputSectionProps {
   onAnalyze: (url: string) => void
   isLoading?: boolean
   error?: string | null
+  initialUrl?: string
 }
 
 export function AnalyzeInputSection({
   onAnalyze,
   isLoading = false,
   error = null,
+  initialUrl = '',
 }: AnalyzeInputSectionProps) {
-  const [url, setUrl] = useState('')
-  const [isDragging, setIsDragging] = useState(false)
+  const [url, setUrl] = useState(initialUrl)
 
-  const handleSubmit = () => {
-    onAnalyze(url)
-  }
-
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter' && !isLoading) {
-      handleSubmit()
+  function handleSubmit(e: React.FormEvent) {
+    e.preventDefault()
+    if (!isLoading) {
+      onAnalyze(url)
     }
   }
 
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault()
-    setIsDragging(true)
-  }
-
-  const handleDragLeave = () => {
-    setIsDragging(false)
-  }
-
   return (
-    <div className="relative overflow-hidden rounded-2xl p-8 md:p-12 glass-premium glow-border slide-up">
-      {/* Background gradient blob */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-32 -right-32 w-64 h-64 bg-gradient-to-br from-primary/20 to-transparent rounded-full blur-3xl" />
-      </div>
-
-      <div className="relative z-10">
-        <div className="mb-8 text-center">
-          <div className="inline-flex items-center justify-center gap-2 mb-4 px-4 py-2 rounded-full bg-primary/10 border border-primary/20">
-            <Zap className="w-4 h-4 text-primary" />
-            <span className="text-sm font-semibold text-primary">AI-Powered Analysis</span>
-          </div>
-          <h2 className="text-3xl md:text-4xl font-bold gradient-text mb-2">
-            Analyze Any Website in Seconds
-          </h2>
-          <p className="text-muted-foreground max-w-2xl mx-auto">
-            Get AI-powered insights to improve your website&apos;s user experience and boost
-            conversions
+    <div className="surface-card p-6 space-y-6">
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <label
+            htmlFor="analyze-url-input"
+            className="block text-sm font-medium text-foreground"
+          >
+            Website URL
+          </label>
+          <p id="analyze-url-help" className="text-xs text-muted-foreground">
+            Enter a full public HTTP or HTTPS URL (for example, <span className="font-mono">https://example.com</span>).
           </p>
-        </div>
 
-        <div className="grid md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-          {/* URL Input */}
-          <div className="relative group md:col-span-1">
-            <label className="block text-sm font-semibold text-foreground mb-3">
-              Enter Website URL
-            </label>
-            <div className="relative">
+          <div className="flex flex-col sm:flex-row gap-3 pt-1">
+            <div className="relative flex-1">
+              <Globe className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="analyze-url-input"
+                name="url"
                 type="url"
                 placeholder="https://example.com"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                onKeyDown={handleKeyDown}
                 disabled={isLoading}
-                className={`w-full px-4 py-3 rounded-lg bg-input border text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed ${
-                  error
-                    ? 'border-red-500/60 focus:ring-red-500/30'
-                    : 'border-border/50 focus:border-primary/50'
+                autoComplete="url"
+                autoCapitalize="none"
+                spellCheck={false}
+                aria-invalid={Boolean(error)}
+                aria-describedby={error ? 'analyze-url-error analyze-url-help' : 'analyze-url-help'}
+                className={`w-full h-11 pl-9 pr-3.5 rounded-md bg-input border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${
+                  error ? 'border-red-500/60 focus:ring-red-500/30' : 'border-border focus:border-primary'
                 }`}
               />
-              <div className="absolute inset-0 rounded-lg bg-gradient-to-r from-primary/0 via-primary/5 to-primary/0 opacity-0 group-focus-within:opacity-100 transition-opacity duration-300 pointer-events-none" />
             </div>
-            {/* Inline error */}
-            {error && (
-              <div className="flex items-center gap-1.5 mt-2 text-red-400 text-xs font-medium fade-in-up">
-                <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                <span>{error}</span>
-              </div>
-            )}
-          </div>
 
-          {/* File Upload */}
-          <div
-            className={`relative group md:col-span-1 transition-all duration-300 ${isDragging ? 'opacity-100' : ''}`}
-            onDragOver={handleDragOver}
-            onDragLeave={handleDragLeave}
-          >
-            <label className="block text-sm font-semibold text-foreground mb-3">
-              Or Upload Screenshot
-            </label>
-            <div
-              className={`relative border-2 border-dashed rounded-lg p-6 text-center cursor-pointer transition-all duration-300 ${
-                isDragging
-                  ? 'border-primary/60 bg-primary/10'
-                  : 'border-border/40 bg-card/30 hover:border-primary/40 hover:bg-primary/5'
-              }`}
+            <button
+              id="analyze-now-btn"
+              type="submit"
+              disabled={isLoading}
+              className="h-11 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer flex-shrink-0"
             >
-              <Upload
-                className={`w-6 h-6 mx-auto mb-2 transition-colors duration-300 ${isDragging ? 'text-primary' : 'text-muted-foreground group-hover:text-primary'}`}
-              />
-              <p className="text-xs font-medium text-muted-foreground">Drag & drop or click</p>
-              <input type="file" className="hidden" accept="image/*" />
-            </div>
-          </div>
-        </div>
-
-        {/* CTA Button */}
-        <div className="flex justify-center mt-8">
-          <button
-            id="analyze-now-btn"
-            onClick={handleSubmit}
-            disabled={isLoading}
-            className="relative px-8 py-4 rounded-lg font-semibold text-white text-lg group overflow-hidden transition-all duration-300 transform hover:scale-105 disabled:opacity-60 disabled:cursor-not-allowed disabled:transform-none"
-          >
-            {/* Gradient background */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary via-accent to-primary bg-size-200 group-hover:bg-right transition-all duration-500" style={{ backgroundSize: '200% 100%' }} />
-            {/* Glow */}
-            <div className="absolute inset-0 bg-gradient-to-r from-primary/40 to-accent/40 blur-xl opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-            {/* Content */}
-            <div className="relative flex items-center justify-center gap-2">
               {isLoading ? (
                 <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-4 h-4 animate-spin" />
                   <span>Analyzing…</span>
                 </>
               ) : (
                 <>
-                  <Zap className="w-5 h-5" />
-                  <span>Analyze Now</span>
+                  <span>Run Analysis</span>
+                  <ArrowRight className="w-4 h-4" />
                 </>
               )}
+            </button>
+          </div>
+
+          {error && (
+            <div
+              id="analyze-url-error"
+              role="alert"
+              className="flex items-center gap-2 text-xs font-medium text-red-700 dark:text-red-300 pt-1"
+            >
+              <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+              <span>{error}</span>
             </div>
-            {/* Bottom glow */}
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary/0 via-primary/80 to-primary/0 opacity-0 group-hover:opacity-100 blur-sm transition-opacity duration-500" />
-          </button>
+          )}
+        </div>
+      </form>
+
+      {/* Honest Scope Overview */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-border">
+        <div className="surface-subcard p-3.5 space-y-1">
+          <div className="flex items-center gap-1.5 text-xs font-semibold text-foreground">
+            <ShieldCheck className="w-3.5 h-3.5 text-primary flex-shrink-0" />
+            <span>PageSpeed Telemetry</span>
+          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Captures Lighthouse performance, accessibility, SEO, and Core Web Vitals when returned.
+          </p>
         </div>
 
-        {/* Trust badges */}
-        <div className="flex flex-wrap items-center justify-center gap-6 mt-10 pt-8 border-t border-border/20">
-          <div className="text-center">
-            <div className="text-2xl font-bold text-primary">5K+</div>
-            <p className="text-xs text-muted-foreground">Sites Analyzed</p>
+        <div className="surface-subcard p-3.5 space-y-1">
+          <div className="text-xs font-semibold text-foreground">
+            Static HTML &amp; Link Probe
           </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold text-accent">98%</div>
-            <p className="text-xs text-muted-foreground">Accuracy Rate</p>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Inspects headings, forms, image alt text, canonical/robots tags, and sampled same-origin assets.
+          </p>
+        </div>
+
+        <div className="surface-subcard p-3.5 space-y-1">
+          <div className="text-xs font-semibold text-foreground">
+            Transparent Provenance
           </div>
-          <div className="text-center">
-            <div className="text-2xl font-bold text-emerald-500">2s</div>
-            <p className="text-xs text-muted-foreground">Average Analysis</p>
-          </div>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Every saved report clearly labels PageSpeed vs. HTML-only scores and Claude AI vs. rule-based output.
+          </p>
         </div>
       </div>
     </div>

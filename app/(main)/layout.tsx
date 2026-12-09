@@ -1,10 +1,10 @@
 'use client'
 
-import { useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Sidebar } from '@/components/sidebar'
 import { TopBar } from '@/components/top-bar'
-import { Suspense } from 'react'
+import { BrandMark } from '@/components/brand-mark'
 import { DashboardSkeleton } from '@/components/skeleton-loaders'
 import { useAuth } from '@/contexts/auth-context'
 
@@ -18,19 +18,15 @@ function AuthGate({ children }: { children: React.ReactNode }) {
     }
   }, [isLoading, isAuthenticated, router])
 
-  // Show skeleton while auth is being verified
   if (isLoading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-background">
-        <div className="flex flex-col items-center gap-4">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center animate-pulse">
-            <span className="text-sm font-bold text-white">UX</span>
-          </div>
-          <div className="flex gap-1.5">
-            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '0ms' }} />
-            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '150ms' }} />
-            <div className="w-2 h-2 rounded-full bg-primary animate-bounce" style={{ animationDelay: '300ms' }} />
-          </div>
+      <div className="flex min-h-screen items-center justify-center bg-background text-foreground px-4">
+        <div className="surface-card px-6 py-5 flex items-center gap-3.5">
+          <BrandMark subtitle="Verifying session…" />
+          <div
+            className="w-4 h-4 rounded-full border-2 border-border border-t-primary animate-spin ml-2"
+            aria-hidden="true"
+          />
         </div>
       </div>
     )
@@ -46,13 +42,18 @@ export default function MainLayout({
 }: {
   children: React.ReactNode
 }) {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+
   return (
     <AuthGate>
-      <div className="flex h-screen bg-background overflow-hidden">
-        <Sidebar />
-        <div className="flex-1 min-w-0 flex flex-col overflow-hidden">
-          <TopBar />
-          <main className="flex-1 overflow-auto">
+      <div className="flex min-h-screen bg-background text-foreground">
+        <Sidebar
+          mobileOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+        />
+        <div className="flex-1 min-w-0 flex flex-col">
+          <TopBar onOpenMobileMenu={() => setMobileMenuOpen(true)} />
+          <main className="flex-1 min-w-0">
             <Suspense fallback={<DashboardSkeleton />}>
               {children}
             </Suspense>

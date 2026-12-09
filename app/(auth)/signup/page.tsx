@@ -3,7 +3,10 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { Check, Eye, EyeOff, Lock, Mail, User, UserPlus } from 'lucide-react'
 import { useAuth } from '@/contexts/auth-context'
+import { AuthShell } from '@/components/auth-shell'
+import GoogleSignInModal from '@/components/google-sign-in-modal'
 
 export default function SignupPage() {
   const router = useRouter()
@@ -17,8 +20,12 @@ export default function SignupPage() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
   const [mounted, setMounted] = useState(false)
+  const [isGoogleModalOpen, setIsGoogleModalOpen] = useState(false)
 
-  useEffect(() => { setMounted(true) }, [])
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
   useEffect(() => {
     if (!authLoading && isAuthenticated) router.replace('/dashboard')
   }, [authLoading, isAuthenticated, router])
@@ -44,281 +51,174 @@ export default function SignupPage() {
 
   if (!mounted) return null
 
+  const strengthLabel = password.length >= 10 ? 'Strong' : password.length >= 6 ? 'Medium' : 'Weak'
+  const strengthWidth = password.length >= 10 ? 'w-full bg-emerald-600 dark:bg-emerald-400' : password.length >= 6 ? 'w-3/5 bg-amber-500' : 'w-1/3 bg-red-500'
+
   return (
-    <div className="auth-page">
-      <div className="blob blob-1" />
-      <div className="blob blob-2" />
-      <div className="blob blob-3" />
-      <div className="grid-overlay" />
-
-      <div className="auth-card">
-        {/* Logo */}
-        <div className="auth-logo">
-          <svg width="28" height="28" viewBox="0 0 28 28" fill="none">
-            <path d="M14 2L25 8v12L14 26 3 20V8L14 2z" fill="url(#sgrad)" />
-            <path d="M10 14l3 3 5-6" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-            <defs>
-              <linearGradient id="sgrad" x1="3" y1="2" x2="25" y2="26" gradientUnits="userSpaceOnUse">
-                <stop stopColor="#818cf8" />
-                <stop offset="1" stopColor="#7c3aed" />
-              </linearGradient>
-            </defs>
-          </svg>
-          <span className="auth-logo-text">Smart UX</span>
+    <AuthShell
+      title="Create account"
+      subtitle="Set up your workspace to run website UX, accessibility, and SEO audits."
+      error={error}
+      footer={
+        <div className="space-y-2 text-center">
+          <p className="text-sm text-muted-foreground">
+            Already have an account?{' '}
+            <Link href="/login" className="text-primary font-medium hover:underline">
+              Sign in
+            </Link>
+          </p>
+          <p className="text-xs text-muted-foreground">
+            By creating an account, you agree to the workspace Terms of Service and Privacy Policy.
+          </p>
+        </div>
+      }
+    >
+      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+        <div className="space-y-1.5">
+          <label htmlFor="signup-name" className="block text-sm font-medium text-foreground">
+            Full name
+          </label>
+          <div className="relative">
+            <User className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="signup-name"
+              name="name"
+              type="text"
+              className="w-full h-10 pl-9 pr-3 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary transition-colors"
+              placeholder="Alex Morgan"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              autoComplete="name"
+              required
+            />
+          </div>
         </div>
 
-        <div className="auth-header">
-          <h1 className="auth-title">Create account</h1>
-          <p className="auth-subtitle">Start your UX analysis journey today</p>
+        <div className="space-y-1.5">
+          <label htmlFor="signup-email" className="block text-sm font-medium text-foreground">
+            Email address
+          </label>
+          <div className="relative">
+            <Mail className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="signup-email"
+              name="email"
+              type="email"
+              className="w-full h-10 pl-9 pr-3 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary transition-colors"
+              placeholder="you@example.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              required
+            />
+          </div>
         </div>
 
-        {error && (
-          <div className="auth-error" role="alert">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-              <circle cx="8" cy="8" r="7" stroke="#f87171" strokeWidth="1.5" />
-              <path d="M8 5v3.5M8 11v.5" stroke="#f87171" strokeWidth="1.5" strokeLinecap="round" />
-            </svg>
-            {error}
+        <div className="space-y-1.5">
+          <label htmlFor="signup-password" className="block text-sm font-medium text-foreground">
+            Password
+          </label>
+          <div className="relative">
+            <Lock className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="signup-password"
+              name="password"
+              type={showPw ? 'text' : 'password'}
+              className="w-full h-10 pl-9 pr-10 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary transition-colors"
+              placeholder="At least 6 characters"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              autoComplete="new-password"
+              required
+            />
+            <button
+              type="button"
+              onClick={() => setShowPw((p) => !p)}
+              aria-label={showPw ? 'Hide password' : 'Show password'}
+              aria-pressed={showPw}
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded text-muted-foreground hover:text-foreground transition-colors"
+            >
+              {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            </button>
           </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="auth-form" noValidate>
-          <div className="form-group">
-            <label htmlFor="signup-name" className="form-label">Full name</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <circle cx="8" cy="5.5" r="2.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M2 13c0-3 2-5 6-5s6 2 6 5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <input id="signup-name" type="text" className="form-input" placeholder="John Smith"
-                value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" required />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="signup-email" className="form-label">Email address</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M2 4h12v8H2V4z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
-                <path d="M2 4l6 5 6-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <input id="signup-email" type="email" className="form-input" placeholder="you@example.com"
-                value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required />
-            </div>
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="signup-password" className="form-label">Password</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <rect x="3" y="7" width="10" height="7" rx="1.5" stroke="currentColor" strokeWidth="1.4" />
-                <path d="M5 7V5a3 3 0 016 0v2" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-              </svg>
-              <input id="signup-password" type={showPw ? 'text' : 'password'} className="form-input pr-10"
-                placeholder="At least 6 characters" value={password}
-                onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" required />
-              <button type="button" className="pw-toggle" onClick={() => setShowPw((p) => !p)}>
-                {showPw ? (
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M1 1l14 14M6.5 6.7A2 2 0 0110 9.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                    <path d="M4.2 4.5C2.7 5.6 1.5 7 1.5 8s2 4.5 6.5 4.5c1.4 0 2.6-.4 3.6-1M7 3.6A6.6 6.6 0 0114.5 8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
-                  </svg>
-                ) : (
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                    <path d="M1.5 8C1.5 8 4 3.5 8 3.5S14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z" stroke="currentColor" strokeWidth="1.4" />
-                    <circle cx="8" cy="8" r="2" stroke="currentColor" strokeWidth="1.4" />
-                  </svg>
-                )}
-              </button>
-            </div>
-            {/* Password strength meter */}
-            {password.length > 0 && (
-              <div className="pw-strength">
-                <div className={`pw-bar ${password.length >= 10 ? 'strong' : password.length >= 6 ? 'medium' : 'weak'}`} />
-                <span className="pw-label">
-                  {password.length >= 10 ? 'Strong' : password.length >= 6 ? 'Medium' : 'Weak'}
-                </span>
+          {password.length > 0 && (
+            <div className="flex items-center gap-2 pt-1">
+              <div className="flex-1 h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className={`h-full rounded-full transition-all duration-200 ${strengthWidth}`} />
               </div>
-            )}
-          </div>
-
-          <div className="form-group">
-            <label htmlFor="signup-confirm" className="form-label">Confirm password</label>
-            <div className="input-wrapper">
-              <svg className="input-icon" width="16" height="16" viewBox="0 0 16 16" fill="none">
-                <path d="M4 8l3 3 5-5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-                <rect x="1.5" y="1.5" width="13" height="13" rx="3" stroke="currentColor" strokeWidth="1.4" />
-              </svg>
-              <input id="signup-confirm" type={showPw ? 'text' : 'password'} className="form-input"
-                placeholder="Re-enter password" value={confirm}
-                onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" required />
+              <span className="text-[11px] font-medium text-muted-foreground w-12 text-right">
+                {strengthLabel}
+              </span>
             </div>
+          )}
+        </div>
+
+        <div className="space-y-1.5">
+          <label htmlFor="signup-confirm" className="block text-sm font-medium text-foreground">
+            Confirm password
+          </label>
+          <div className="relative">
+            <Check className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="signup-confirm"
+              name="confirm"
+              type={showPw ? 'text' : 'password'}
+              className="w-full h-10 pl-9 pr-3 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary transition-colors"
+              placeholder="Re-enter password"
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+              autoComplete="new-password"
+              required
+            />
           </div>
+        </div>
 
-          <button id="signup-submit" type="submit" className="auth-btn-primary" disabled={isLoading}>
-            {isLoading ? <span className="btn-spinner" /> : (
-              <>
-                <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
-                  <path d="M8 2v12M2 8h12" stroke="white" strokeWidth="1.5" strokeLinecap="round" />
-                </svg>
-                Create account
-              </>
-            )}
-          </button>
-        </form>
+        <button
+          id="signup-submit"
+          type="submit"
+          disabled={isLoading}
+          className="w-full h-10 rounded-md bg-primary text-primary-foreground text-sm font-medium inline-flex items-center justify-center gap-2 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity cursor-pointer"
+        >
+          {isLoading ? (
+            <span className="w-4 h-4 rounded-full border-2 border-primary-foreground/30 border-t-primary-foreground animate-spin" />
+          ) : (
+            <>
+              <UserPlus className="w-4 h-4" />
+              <span>Create account</span>
+            </>
+          )}
+        </button>
+      </form>
 
-        <p className="auth-footer">
-          Already have an account?{' '}
-          <Link href="/login" className="form-link">Sign in</Link>
-        </p>
-
-        <p className="auth-terms">
-          By creating an account, you agree to our{' '}
-          <span className="terms-link">Terms of Service</span> and{' '}
-          <span className="terms-link">Privacy Policy</span>.
-        </p>
+      <div className="relative flex items-center gap-3 my-1">
+        <div className="flex-1 h-px bg-border" />
+        <span className="text-xs text-muted-foreground">or continue with</span>
+        <div className="flex-1 h-px bg-border" />
       </div>
 
-      <style jsx>{`
-        .auth-page {
-          min-height: 100vh;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          background: radial-gradient(ellipse at 70% 20%, #1a0533 0%, #080012 40%, #020008 100%);
-          position: relative;
-          overflow: hidden;
-          padding: 1.5rem;
-        }
-        .blob {
-          position: absolute; border-radius: 50%;
-          filter: blur(80px); opacity: 0.35;
-          animation: floatBlob 12s ease-in-out infinite alternate;
-        }
-        .blob-1 {
-          width: 450px; height: 450px;
-          background: radial-gradient(circle, #4f46e5, transparent 70%);
-          top: -100px; right: -80px; animation-delay: 0s;
-        }
-        .blob-2 {
-          width: 350px; height: 350px;
-          background: radial-gradient(circle, #7c3aed, transparent 70%);
-          bottom: -80px; left: -60px; animation-delay: -5s;
-        }
-        .blob-3 {
-          width: 250px; height: 250px;
-          background: radial-gradient(circle, #a855f7, transparent 70%);
-          top: 40%; left: 20%; animation-delay: -3s;
-        }
-        @keyframes floatBlob {
-          from { transform: translate(0, 0) scale(1); }
-          to   { transform: translate(25px, -25px) scale(1.08); }
-        }
-        .grid-overlay {
-          position: absolute; inset: 0;
-          background-image:
-            linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px),
-            linear-gradient(90deg, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
-          background-size: 40px 40px;
-          pointer-events: none;
-        }
-        .auth-card {
-          position: relative; z-index: 10;
-          width: 100%; max-width: 420px;
-          background: rgba(15, 10, 30, 0.75);
-          backdrop-filter: blur(24px);
-          -webkit-backdrop-filter: blur(24px);
-          border: 1px solid rgba(139, 92, 246, 0.2);
-          border-radius: 20px;
-          padding: 2.25rem 2rem;
-          box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5), 0 0 80px rgba(124, 58, 237, 0.1);
-          animation: slideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-        }
-        @keyframes slideUp {
-          from { opacity: 0; transform: translateY(24px) scale(0.97); }
-          to   { opacity: 1; transform: translateY(0) scale(1); }
-        }
-        .auth-logo { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 1.5rem; }
-        .auth-logo-text { font-size: 1.1rem; font-weight: 700; color: #c4b5fd; }
-        .auth-header { margin-bottom: 1.25rem; }
-        .auth-title { font-size: 1.65rem; font-weight: 700; color: #f5f3ff; margin: 0 0 0.25rem; letter-spacing: -0.02em; }
-        .auth-subtitle { font-size: 0.88rem; color: #9ca3af; margin: 0; }
-        .auth-error {
-          display: flex; align-items: center; gap: 0.5rem;
-          background: rgba(239, 68, 68, 0.1);
-          border: 1px solid rgba(239, 68, 68, 0.25);
-          color: #fca5a5; border-radius: 10px;
-          padding: 0.65rem 0.85rem; font-size: 0.85rem;
-          margin-bottom: 1rem;
-        }
-        .auth-form { display: flex; flex-direction: column; gap: 0.9rem; }
-        .form-group { display: flex; flex-direction: column; gap: 0.4rem; }
-        .form-label { font-size: 0.82rem; font-weight: 500; color: #d1d5db; }
-        .input-wrapper { position: relative; display: flex; align-items: center; }
-        .input-icon { position: absolute; left: 0.85rem; color: #6b7280; pointer-events: none; z-index: 1; transition: color 0.2s; }
-        .form-input {
-          width: 100%;
-          background: rgba(255,255,255,0.04);
-          border: 1px solid rgba(139,92,246,0.15);
-          border-radius: 10px;
-          padding: 0.65rem 0.85rem 0.65rem 2.5rem;
-          font-size: 0.88rem; color: #f5f3ff; outline: none;
-          transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-        }
-        .form-input::placeholder { color: #4b5563; }
-        .form-input:focus {
-          border-color: #7c3aed;
-          background: rgba(139,92,246,0.06);
-          box-shadow: 0 0 0 3px rgba(124,58,237,0.15);
-        }
-        .input-wrapper:focus-within .input-icon { color: #a78bfa; }
-        .pr-10 { padding-right: 2.8rem; }
-        .pw-toggle {
-          position: absolute; right: 0.75rem;
-          background: none; border: none; cursor: pointer;
-          color: #6b7280; padding: 0.2rem;
-          display: flex; align-items: center;
-          transition: color 0.2s;
-        }
-        .pw-toggle:hover { color: #a78bfa; }
-        /* Password strength */
-        .pw-strength { display: flex; align-items: center; gap: 0.5rem; margin-top: 0.3rem; }
-        .pw-bar {
-          height: 3px; border-radius: 99px; transition: width 0.3s, background 0.3s;
-          background: #ef4444; width: 30%;
-        }
-        .pw-bar.medium { background: #f59e0b; width: 60%; }
-        .pw-bar.strong { background: #22c55e; width: 100%; }
-        .pw-label { font-size: 0.72rem; color: #6b7280; }
-        /* Buttons */
-        .auth-btn-primary {
-          display: flex; align-items: center; justify-content: center; gap: 0.5rem;
-          width: 100%; padding: 0.78rem;
-          background: linear-gradient(135deg, #7c3aed, #4f46e5);
-          border: none; border-radius: 10px;
-          color: white; font-size: 0.92rem; font-weight: 600; cursor: pointer;
-          margin-top: 0.1rem;
-          transition: opacity 0.2s, transform 0.15s, box-shadow 0.2s;
-          box-shadow: 0 4px 24px rgba(124,58,237,0.4);
-        }
-        .auth-btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 30px rgba(124,58,237,0.5); }
-        .auth-btn-primary:active { transform: translateY(0); }
-        .auth-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
-        .btn-spinner {
-          width: 18px; height: 18px;
-          border: 2px solid rgba(255,255,255,0.3);
-          border-top-color: white;
-          border-radius: 50%;
-          animation: spin 0.7s linear infinite;
-        }
-        @keyframes spin { to { transform: rotate(360deg); } }
-        .auth-footer { margin-top: 1.5rem; text-align: center; font-size: 0.85rem; color: #6b7280; }
-        .form-link { color: #a78bfa; text-decoration: none; font-weight: 500; transition: color 0.2s; }
-        .form-link:hover { color: #c4b5fd; }
-        .auth-terms { margin-top: 0.75rem; text-align: center; font-size: 0.75rem; color: #4b5563; }
-        .terms-link { color: #7c3aed; cursor: pointer; }
-        .terms-link:hover { color: #a78bfa; }
-      `}</style>
-    </div>
+      <button
+        id="google-signup"
+        type="button"
+        onClick={() => setIsGoogleModalOpen(true)}
+        disabled={isLoading}
+        className="w-full h-10 rounded-md border border-border bg-background hover:bg-muted text-foreground text-sm font-medium inline-flex items-center justify-center gap-2.5 transition-colors disabled:opacity-50 cursor-pointer"
+      >
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none" aria-hidden="true">
+          <path d="M17.64 9.2a10.34 10.34 0 00-.16-1.84H9v3.48h4.84A4.14 4.14 0 0112.07 13v2.22h2.77C16.4 13.67 17.64 11.6 17.64 9.2z" fill="#4285F4" />
+          <path d="M9 18c2.43 0 4.47-.8 5.96-2.18L12.19 13a5.43 5.43 0 01-3.19.89 5.4 5.4 0 01-5.08-3.72H.89v2.3A9 9 0 009 18z" fill="#34A853" />
+          <path d="M3.92 10.17A5.4 5.4 0 013.63 9a5.4 5.4 0 01.29-1.17V5.53H.89A9 9 0 000 9a9 9 0 00.89 3.47l3.03-2.3z" fill="#FBBC05" />
+          <path d="M9 3.58a4.86 4.86 0 013.44 1.35l2.58-2.58A8.63 8.63 0 009 0 9 9 0 00.89 5.53L3.92 7.83A5.4 5.4 0 019 3.58z" fill="#EA4335" />
+        </svg>
+        <span>Sign up with Google</span>
+      </button>
+
+      <GoogleSignInModal
+        isOpen={isGoogleModalOpen}
+        onClose={() => setIsGoogleModalOpen(false)}
+        onSuccess={() => router.replace('/dashboard')}
+      />
+    </AuthShell>
   )
 }

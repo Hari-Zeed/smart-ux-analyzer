@@ -2,6 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react'
 import {
+  AUTH_EXPIRED_EVENT,
   AuthUser,
   apiGetMe,
   apiLogin,
@@ -17,7 +18,7 @@ interface AuthContextType {
   isLoading: boolean
   isAuthenticated: boolean
   login: (email: string, password: string) => Promise<void>
-  loginWithGoogle: (name: string, email: string, googleId?: string, profileImage?: string) => Promise<void>
+  loginWithGoogle: (idToken: string) => Promise<void>
   register: (name: string, email: string, password: string) => Promise<void>
   logout: () => void
   refreshUser: () => Promise<void>
@@ -28,6 +29,15 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null)
   const [isLoading, setIsLoading] = useState(true)
+
+  // Listen for mid-session 401 session expiration events from API clients
+  useEffect(() => {
+    const onExpired = () => {
+      setUser(null)
+    }
+    window.addEventListener(AUTH_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(AUTH_EXPIRED_EVENT, onExpired)
+  }, [])
 
   // On mount: verify token and hydrate user
   useEffect(() => {
@@ -63,13 +73,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(u)
   }, [])
 
-  const loginWithGoogle = useCallback(
-    async (name: string, email: string, googleId?: string, profileImage?: string) => {
-      const u = await apiSocialLogin(name, email, googleId, profileImage)
-      setUser(u)
-    },
-    [],
-  )
+  const loginWithGoogle = useCallback(async (idToken: string) => {
+    const u = await apiSocialLogin(idToken)
+    setUser(u)
+  }, [])
 
   const register = useCallback(async (name: string, email: string, password: string) => {
     const u = await apiRegister(name, email, password)

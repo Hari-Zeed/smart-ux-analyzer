@@ -1,143 +1,265 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import { Download, Share2, Sparkles, FileText, ArrowRight } from 'lucide-react'
+import { ArrowRight, Download, FileText, Globe, Search } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { fetchReports, downloadReportPdf } from '@/lib/db-api'
+import { PageHeader } from '@/components/page-header'
+import { getDataSourceMeta, getSuggestionSourceMeta } from '@/components/ai-insights'
+import { downloadReportPdf, fetchReports } from '@/lib/db-api'
 import { useAuth } from '@/contexts/auth-context'
 import type { AnalysisResult } from '@/lib/api'
+
+function scorePillClass(score: number): string {
+  if (score >= 80) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+  if (score >= 60) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+  return 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30'
+}
 
 export default function ReportsPage() {
   const [reports, setReports] = useState<AnalysisResult[]>([])
   const [loading, setLoading] = useState(true)
+  const [searchQuery, setSearchQuery] = useState('')
+  const [sourceFilter, setSourceFilter] = useState<'all' | 'pagespeed' | 'html_only'>('all')
+  const [downloadingId, setDownloadingId] = useState<number | null>(null)
+  const [downloadError, setDownloadError] = useState<string | null>(null)
   const { user } = useAuth()
 
-  const loadData = async () => {
-    setLoading(true)
-    const userId = user ? String(user.id) : undefined
-    const data = await fetchReports(userId)
-    setReports(data)
-    setLoading(false)
-  }
-
   useEffect(() => {
+    async function loadData() {
+      setLoading(true)
+      const userId = user ? String(user.id) : undefined
+      const data = await fetchReports(userId)
+      setReports(data)
+      setLoading(false)
+    }
     loadData()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user])
+
+  const filteredReports = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase()
+    return reports.filter((report) => {
+      const matchesQuery = !q || report.url.toLowerCase().includes(q) || String(report.id).includes(q)
+      const isPsi = report.data_source === 'pagespeed'
+      const matchesSource =
+        sourceFilter === 'all' ||
+        (sourceFilter === 'pagespeed' && isPsi) ||
+        (sourceFilter === 'html_only' && !isPsi)
+      return matchesQuery && matchesSource
+    })
+  }, [reports, searchQuery, sourceFilter])
 
   const handleDownload = async (e: React.MouseEvent, id: number) => {
     e.stopPropagation()
     e.preventDefault()
-    await downloadReportPdf(id)
+    setDownloadingId(id)
+    setDownloadError(null)
+    try {
+      await downloadReportPdf(id)
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : 'Failed to download PDF report.')
+    } finally {
+      setDownloadingId(null)
+    }
   }
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-4xl font-bold text-foreground mb-2">Reports</h1>
-          <p className="text-muted-foreground">Generated UX analysis reports saved in database</p>
-        </div>
-        <Link href="/analyze">
-          <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white">
-            <Sparkles className="w-4 h-4 mr-2" /> New Report
-          </Button>
-        </Link>
-      </div>
-
-      {loading ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 bg-card/50 rounded-xl animate-pulse" />
-          ))}
-        </div>
-      ) : reports.length === 0 ? (
-        <div className="glass-premium rounded-xl p-12 text-center max-w-lg mx-auto space-y-4">
-          <FileText className="w-12 h-12 mx-auto text-muted-foreground/40" />
-          <h3 className="text-xl font-bold">No Reports Found</h3>
-          <p className="text-sm text-muted-foreground">
-            You haven&apos;t generated any UX reports yet. Enter a website URL on the Analyze page to get started.
-          </p>
-          <Link href="/analyze" className="inline-block pt-2">
-            <Button className="bg-gradient-to-r from-primary to-accent text-white">
-              Analyze a Website Now <ArrowRight className="w-4 h-4 ml-2" />
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <PageHeader
+        title="Reports"
+        description="Saved UX, accessibility, performance, and SEO reports persisted in the database."
+        actions={
+          <Link href="/analyze">
+            <Button size="lg">
+              <Globe className="w-4 h-4" />
+              <span>New Report</span>
             </Button>
           </Link>
+        }
+      />
+
+      {reports.length > 0 && (
+        <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <search className="relative flex-1 max-w-md">
+            <Search className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <label htmlFor="reports-search-input" className="sr-only">
+              Filter saved reports by URL or ID
+            </label>
+            <input
+              id="reports-search-input"
+              type="search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Filter reports by URL or ID…"
+              className="w-full h-9 pl-9 pr-3 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary"
+            />
+          </search>
+
+          <div
+            className="inline-flex gap-1 p-1 bg-card border border-border rounded-md self-start sm:self-auto"
+            role="group"
+            aria-label="Filter by measurement source"
+          >
+            {(
+              [
+                ['all', 'All Sources'],
+                ['pagespeed', 'PageSpeed'],
+                ['html_only', 'HTML-Only'],
+              ] as const
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSourceFilter(key)}
+                aria-pressed={sourceFilter === key}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                  sourceFilter === key
+                    ? 'bg-primary text-primary-foreground'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {downloadError && (
+        <div
+          role="alert"
+          className="flex items-center justify-between gap-3 p-4 rounded-lg bg-red-500/10 border border-red-500/30 text-red-700 dark:text-red-300 text-xs font-medium"
+        >
+          <span>{downloadError}</span>
+          <button
+            type="button"
+            onClick={() => setDownloadError(null)}
+            className="underline hover:opacity-80 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {[1, 2, 3].map((i) => (
+            <div key={i} className="h-56 bg-card border border-border rounded-lg animate-pulse" />
+          ))}
+        </div>
+      ) : filteredReports.length === 0 ? (
+        <div className="surface-card p-10 text-center max-w-lg mx-auto space-y-3">
+          <FileText className="w-10 h-10 mx-auto text-muted-foreground/45" />
+          <h2 className="text-base font-semibold text-foreground">
+            {reports.length === 0 ? 'No Reports Found' : 'No Matching Reports'}
+          </h2>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            {reports.length === 0
+              ? 'You have not generated any UX reports yet. Run a website audit to save your first report.'
+              : 'No saved reports match the current URL search or source filter.'}
+          </p>
+          {reports.length === 0 && (
+            <div className="pt-2">
+              <Link href="/analyze">
+                <Button>
+                  Analyze a Website <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
+          )}
         </div>
       ) : (
-        /* Reports Grid */
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {reports.map((report, idx) => (
-            <div
-              key={report.id}
-              className="glass-premium rounded-xl border border-border/40 overflow-hidden card-hover fade-in-up flex flex-col justify-between"
-              style={{ animationDelay: `${idx * 50}ms` }}
-            >
-              {/* Report Top Preview */}
-              <div>
-                <div className="h-36 bg-gradient-to-br from-primary/20 via-accent/10 to-background relative overflow-hidden flex items-center justify-center">
-                  <div className="text-center">
-                    <div className="w-14 h-14 mx-auto mb-1 rounded-xl bg-gradient-to-br from-primary to-accent flex items-center justify-center shadow-lg">
-                      <span className="text-white font-bold text-xl">{report.ux_score}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground font-semibold">UX Score</p>
-                  </div>
-                </div>
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {filteredReports.map((report) => {
+            const dataMeta = getDataSourceMeta(report.data_source)
+            const sugMeta = getSuggestionSourceMeta(report.suggestion_source)
 
-                {/* Report Info */}
-                <div className="p-6 space-y-3">
-                  <div>
-                    <h3 className="font-semibold text-foreground text-sm line-clamp-1">
-                      Report #{report.id}
-                    </h3>
-                    <a
-                      href={report.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-xs text-muted-foreground hover:text-primary transition-colors line-clamp-1 underline mt-0.5"
+            return (
+              <article
+                key={report.id}
+                className="surface-card-interactive p-5 flex flex-col justify-between gap-4"
+              >
+                <div className="space-y-4">
+                  {/* Top row: Report ID & Overall UX Score */}
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-medium text-muted-foreground tabular-metrics">
+                        Report #{report.id}
+                      </p>
+                      <a
+                        href={report.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="block text-sm font-semibold text-foreground hover:text-primary transition-colors truncate mt-0.5"
+                        title={report.url}
+                      >
+                        {report.url}
+                      </a>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded border text-xs font-semibold tabular-metrics flex-shrink-0 ${scorePillClass(report.ux_score)}`}
                     >
-                      {report.url}
-                    </a>
+                      UX {report.ux_score}
+                    </span>
                   </div>
 
-                  <div className="grid grid-cols-3 gap-2 text-center py-2 bg-card/40 rounded-lg border border-border/30">
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Access.</p>
-                      <p className="text-xs font-bold text-accent">{report.accessibility}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">Perf.</p>
-                      <p className="text-xs font-bold text-emerald-400">{report.performance}</p>
-                    </div>
-                    <div>
-                      <p className="text-[10px] text-muted-foreground">SEO</p>
-                      <p className="text-xs font-bold text-amber-400">{report.seo}</p>
-                    </div>
+                  {/* Provenance Badges */}
+                  <div className="flex flex-wrap gap-1.5">
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${dataMeta.badgeClass}`}>
+                      {report.data_source === 'pagespeed' ? 'PageSpeed + HTML' : 'HTML-Only'}
+                    </span>
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${sugMeta.badgeClass}`}>
+                      {sugMeta.isAi ? 'Claude AI' : 'Rule-Based'}
+                    </span>
                   </div>
 
-                  <p className="text-xs text-muted-foreground">{report.created_at}</p>
+                  {/* Sub-score Strip */}
+                  <div className="grid grid-cols-3 gap-2 text-center surface-subcard p-2.5">
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">A11y</p>
+                      <p className="text-sm font-semibold text-foreground tabular-metrics mt-0.5">
+                        {report.accessibility}
+                      </p>
+                    </div>
+                    <div className="border-x border-border">
+                      <p className="text-[11px] text-muted-foreground">Perf</p>
+                      <p className="text-sm font-semibold text-foreground tabular-metrics mt-0.5">
+                        {report.performance}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-muted-foreground">SEO</p>
+                      <p className="text-sm font-semibold text-foreground tabular-metrics mt-0.5">
+                        {report.seo}
+                      </p>
+                    </div>
+                  </div>
                 </div>
-              </div>
 
-              {/* Action Buttons */}
-              <div className="p-6 pt-0 flex gap-2">
-                <Link href={`/reports/${report.id}`} className="flex-1">
-                  <button className="w-full px-3 py-2 rounded-lg bg-card/60 hover:bg-card border border-border/30 text-foreground text-xs font-semibold transition-colors duration-200">
-                    View Report
-                  </button>
-                </Link>
-                <button
-                  onClick={(e) => handleDownload(e, report.id)}
-                  className="px-3 py-2 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1"
-                  title="Download PDF"
-                >
-                  <Download className="w-3.5 h-3.5" /> PDF
-                </button>
-              </div>
-            </div>
-          ))}
+                <div className="space-y-3 pt-2 border-t border-border">
+                  <p className="text-[11px] text-muted-foreground tabular-metrics">{report.created_at}</p>
+                  <div className="flex gap-2">
+                    <Link href={`/reports/${report.id}`} className="flex-1">
+                      <Button variant="outline" size="sm" className="w-full">
+                        View Report
+                      </Button>
+                    </Link>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={(e) => handleDownload(e, report.id)}
+                      disabled={downloadingId === report.id}
+                      title="Download PDF"
+                      className="border"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>{downloadingId === report.id ? '…' : 'PDF'}</span>
+                    </Button>
+                  </div>
+                </div>
+              </article>
+            )
+          })}
         </div>
       )}
     </div>

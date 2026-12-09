@@ -10,6 +10,7 @@ export interface AuthUser {
 
 const TOKEN_KEY = 'ux_auth_token'
 const USER_KEY  = 'ux_auth_user'
+export const AUTH_EXPIRED_EVENT = 'ux-auth-expired'
 
 // ─── Token helpers ────────────────────────────────────────────────────────────
 
@@ -23,8 +24,16 @@ export function setToken(token: string): void {
 }
 
 export function clearAuth(): void {
+  if (typeof window === 'undefined') return
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
+}
+
+export function notifyAuthExpired(): void {
+  clearAuth()
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT))
+  }
 }
 
 export function getCachedUser(): AuthUser | null {
@@ -42,7 +51,6 @@ export function cacheUser(user: AuthUser): void {
 
 async function authFetch(path: string, body: unknown) {
   const targetUrl = `${getBackendUrl()}${path}`
-  console.log(`[Auth API Request] POST ${targetUrl}`, body)
 
   let res: Response
   try {
@@ -51,8 +59,7 @@ async function authFetch(path: string, body: unknown) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
     })
-  } catch (err) {
-    console.error(`[Auth API Error] Failed to connect to ${targetUrl}:`, err)
+  } catch {
     throw new Error(`Could not connect to backend server at ${getBackendUrl()}.`)
   }
 
@@ -64,7 +71,6 @@ async function authFetch(path: string, body: unknown) {
   }
 
   if (!res.ok) {
-    console.error(`[Auth API Error] HTTP ${res.status}:`, data)
     throw new Error(data.error ?? data.detail ?? `Request failed with HTTP ${res.status}`)
   }
 
@@ -85,10 +91,8 @@ export async function apiLogin(email: string, password: string): Promise<AuthUse
   return data.user
 }
 
-export async function apiSocialLogin(name: string, email: string, googleId?: string, profileImage?: string): Promise<AuthUser> {
-  const data = await authFetch('/auth/social-login', {
-    name, email, google_id: googleId, profile_image: profileImage,
-  })
+export async function apiSocialLogin(idToken: string): Promise<AuthUser> {
+  const data = await authFetch('/auth/social-login', { id_token: idToken })
   setToken(data.access_token)
   cacheUser(data.user)
   return data.user
@@ -102,19 +106,20 @@ export async function apiGetMe(): Promise<AuthUser | null> {
     const res = await fetch(targetUrl, {
       headers: { Authorization: `Bearer ${token}` },
     })
-    if (!res.ok) return null
+    if (!res.ok) {
+      if (res.status === 401) clearAuth()
+      return null
+    }
     const user = await res.json()
     cacheUser(user)
     return user
-  } catch (err) {
-    console.error('[Auth API Error] apiGetMe failed:', err)
+  } catch {
     return null
   }
 }
 
-export async function apiForgotPassword(email: string): Promise<string> {
-  const data = await authFetch('/auth/forgot-password', { email })
-  return data.message
+export async function apiForgotPassword(email: string): Promise<{ message: string; email_delivery_configured?: boolean }> {
+  return authFetch('/auth/forgot-password', { email })
 }
 
 export async function apiResetPassword(token: string, newPassword: string): Promise<string> {

@@ -5,6 +5,9 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --font-sans: 'Inter', 'Geist', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -13,11 +16,13 @@
   --color-sidebar-primary: var(--sidebar-primary);
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar: var(--sidebar);
+
   --color-chart-5: var(--chart-5);
   --color-chart-4: var(--chart-4);
   --color-chart-3: var(--chart-3);
   --color-chart-2: var(--chart-2);
   --color-chart-1: var(--chart-1);
+
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -36,119 +41,83 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: calc(var(--radius) * 1.25);
 }
 
-:root {
-  color-scheme: light;
-  --background: #f8f7fc;
-  --foreground: #1a1428;
-  --card: #ffffff;
-  --card-foreground: #1a1428;
-  --popover: #ffffff;
-  --popover-foreground: #1a1428;
-  --primary: #7c5cff;
-  --primary-foreground: #ffffff;
-  --secondary: #f0ecff;
-  --secondary-foreground: #1a1428;
-  --muted: #e8e4f0;
-  --muted-foreground: #666576;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
-  --destructive: #ff6b6b;
-  --border: #e8e4f0;
-  --input: #f0ecff;
-  --ring: #7c5cff;
-  --chart-1: #7c5cff;
-  --chart-2: #6366f1;
-  --chart-3: #5b6ef5;
-  --chart-4: #4f7ae6;
-  --chart-5: #3b63d8;
-  --radius: 0.625rem;
-  --sidebar: #f0ecff;
-  --sidebar-foreground: #1a1428;
-  --sidebar-primary: #7c5cff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e4f0;
-  --sidebar-accent-foreground: #1a1428;
-  --sidebar-border: #e8e4f0;
-  --sidebar-ring: #7c5cff;
-}
-
+:root,
 .light {
   color-scheme: light;
-  --background: #f8f7fc;
-  --foreground: #1a1428;
-  --card: #ffffff;
-  --card-foreground: #1a1428;
-  --popover: #ffffff;
-  --popover-foreground: #1a1428;
-  --primary: #7c5cff;
-  --primary-foreground: #ffffff;
-  --secondary: #f0ecff;
-  --secondary-foreground: #1a1428;
-  --muted: #e8e4f0;
-  --muted-foreground: #666576;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
-  --destructive: #ff6b6b;
-  --border: #e8e4f0;
-  --input: #f0ecff;
-  --ring: #7c5cff;
-  --chart-1: #7c5cff;
-  --chart-2: #6366f1;
-  --chart-3: #5b6ef5;
-  --chart-4: #4f7ae6;
-  --chart-5: #3b63d8;
-  --sidebar: #f0ecff;
-  --sidebar-foreground: #1a1428;
-  --sidebar-primary: #7c5cff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e8e4f0;
-  --sidebar-accent-foreground: #1a1428;
-  --sidebar-border: #e8e4f0;
-  --sidebar-ring: #7c5cff;
+  --background: #F5F7F5;
+  --foreground: #1D2925;
+  --card: #FFFFFF;
+  --card-foreground: #1D2925;
+  --popover: #FFFFFF;
+  --popover-foreground: #1D2925;
+  --primary: #197A65;
+  --primary-foreground: #FFFFFF;
+  --secondary: #E7F1EC;
+  --secondary-foreground: #1D2925;
+  --muted: #ECEFEA;
+  --muted-foreground: #68766F;
+  --accent: #E7F1EC;
+  --accent-foreground: #197A65;
+  --destructive: #DC2626;
+  --border: #E2E9E4;
+  --input: #FFFFFF;
+  --ring: #197A65;
+  --chart-1: #197A65;
+  --chart-2: #2E957D;
+  --chart-3: #4EAB93;
+  --chart-4: #68766F;
+  --chart-5: #A3B1AA;
+  --radius: 0.5rem;
+  --sidebar: #FFFFFF;
+  --sidebar-foreground: #1D2925;
+  --sidebar-primary: #197A65;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #E7F1EC;
+  --sidebar-accent-foreground: #197A65;
+  --sidebar-border: #E2E9E4;
+  --sidebar-ring: #197A65;
 }
 
 .dark {
   color-scheme: dark;
-  --background: #0f0a1a;
-  --foreground: #e8e4f0;
-  --card: #1a1428;
-  --card-foreground: #e8e4f0;
-  --popover: #1a1428;
-  --popover-foreground: #e8e4f0;
-  --primary: #7c5cff;
-  --primary-foreground: #0f0a1a;
-  --secondary: #2a1f4a;
-  --secondary-foreground: #e8e4f0;
-  --muted: #423559;
-  --muted-foreground: #999aad;
-  --accent: #6366f1;
-  --accent-foreground: #ffffff;
-  --destructive: #ff6b6b;
-  --border: #2a2438;
-  --input: #1a1428;
-  --ring: #7c5cff;
-  --chart-1: #7c5cff;
-  --chart-2: #6366f1;
-  --chart-3: #5b6ef5;
-  --chart-4: #4f7ae6;
-  --chart-5: #3b63d8;
-  --sidebar: #13101f;
-  --sidebar-foreground: #e8e4f0;
-  --sidebar-primary: #7c5cff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #2a1f4a;
-  --sidebar-accent-foreground: #e8e4f0;
-  --sidebar-border: #2a2438;
-  --sidebar-ring: #7c5cff;
+  --background: #111916;
+  --foreground: #EAF1EC;
+  --card: #19231F;
+  --card-foreground: #EAF1EC;
+  --popover: #19231F;
+  --popover-foreground: #EAF1EC;
+  --primary: #55B99A;
+  --primary-foreground: #0E1915;
+  --secondary: #20372E;
+  --secondary-foreground: #EAF1EC;
+  --muted: #202C27;
+  --muted-foreground: #A0ADA5;
+  --accent: #20372E;
+  --accent-foreground: #55B99A;
+  --destructive: #EF4444;
+  --border: #2B3932;
+  --input: #141D1A;
+  --ring: #55B99A;
+  --chart-1: #55B99A;
+  --chart-2: #3FA184;
+  --chart-3: #2C866D;
+  --chart-4: #A0ADA5;
+  --chart-5: #5E6E66;
+  --sidebar: #141D19;
+  --sidebar-foreground: #EAF1EC;
+  --sidebar-primary: #55B99A;
+  --sidebar-primary-foreground: #0E1915;
+  --sidebar-accent: #20372E;
+  --sidebar-accent-foreground: #55B99A;
+  --sidebar-border: #2B3932;
+  --sidebar-ring: #55B99A;
 }
 
 @layer base {
@@ -156,104 +125,54 @@
     @apply border-border outline-ring/50;
   }
   html {
-    @apply bg-background;
+    @apply bg-background text-foreground antialiased;
+    font-family: var(--font-sans);
+    accent-color: var(--primary);
+    scrollbar-color: var(--muted-foreground) var(--background);
   }
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
+  }
+  dialog:modal {
+    overscroll-behavior: contain;
+  }
+  dialog::backdrop {
+    overflow: hidden;
+    overscroll-behavior: contain;
   }
 }
 
 @layer utilities {
-  .glass {
-    @apply bg-card/50 backdrop-blur border border-border/30;
+  .surface-card {
+    @apply bg-card text-card-foreground border border-border rounded-lg shadow-[0_1px_2px_0_rgba(29,41,37,0.04)] dark:shadow-none;
   }
-  
-  .glass-premium {
-    @apply bg-card/40 backdrop-blur border border-border/40 shadow-lg shadow-primary/10;
+
+  .surface-card-interactive {
+    @apply bg-card text-card-foreground border border-border rounded-lg shadow-[0_1px_2px_0_rgba(29,41,37,0.04)] dark:shadow-none transition-colors duration-150 hover:border-primary/40;
   }
-  
-  .gradient-text {
-    @apply bg-gradient-to-r from-primary via-accent to-primary bg-clip-text text-transparent;
+
+  .surface-subcard {
+    @apply bg-background/70 dark:bg-background/50 border border-border rounded-md;
   }
-  
-  .glow-effect {
-    @apply shadow-lg shadow-primary/20;
+
+  .tabular-metrics {
+    font-variant-numeric: tabular-nums;
   }
-  
-  .glow-border {
-    @apply border border-primary/30 shadow-lg shadow-primary/20 transition-all duration-300;
-  }
-  
-  .glow-border:hover {
-    @apply border-primary/60 shadow-xl shadow-primary/40;
-  }
-  
-  .gradient-border {
-    @apply relative overflow-hidden rounded-xl;
-    background: linear-gradient(135deg, rgba(124, 92, 255, 0.2), rgba(99, 102, 241, 0.2));
-  }
-  
-  .shimmer {
-    animation: shimmer 3s infinite;
-  }
-  
-  .pulse-glow {
-    animation: pulse-glow 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-  }
-  
-  .float-animation {
-    animation: float 6s ease-in-out infinite;
-  }
-  
-  .slide-up {
-    animation: slide-up 0.6s ease-out;
-  }
-  
+
   .fade-in-up {
-    animation: fade-in-up 0.8s ease-out;
+    animation: fade-in-up 0.25s ease-out both;
   }
 
-  /* Enhanced hover effect */
-  .card-hover {
-    @apply transition-all duration-300 cursor-pointer;
-  }
-  
-  .card-hover:hover {
-    @apply transform -translate-y-1 shadow-xl;
-  }
-}
-
-@keyframes shimmer {
-  0%, 100% {
-    opacity: 0.5;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-
-@keyframes pulse-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(124, 92, 255, 0.3);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(124, 92, 255, 0.6);
-  }
-}
-
-@keyframes float {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-10px);
+  .slide-up {
+    animation: slide-up 0.25s ease-out both;
   }
 }
 
 @keyframes slide-up {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -264,7 +183,7 @@
 @keyframes fade-in-up {
   from {
     opacity: 0;
-    transform: translateY(30px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -272,20 +191,9 @@
   }
 }
 
-@keyframes heatmap-pulse {
-  0%, 100% {
-    opacity: 0.6;
-  }
-  50% {
-    opacity: 0.8;
-  }
-}
-
-@keyframes heatmap-glow {
-  0%, 100% {
-    box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
-  }
-  50% {
-    box-shadow: 0 0 40px rgba(239, 68, 68, 0.8);
+@media (prefers-reduced-motion: reduce) {
+  .fade-in-up,
+  .slide-up {
+    animation: none;
   }
 }

@@ -1,54 +1,47 @@
 'use client'
 
-import { Bell, Eye, Lock, Zap, CheckCircle } from 'lucide-react'
-import { useState, useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { CheckCircle2, Eye, Lock, Shield, Zap } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { getUserProfile, getOrCreateUserId } from '@/lib/user'
+import { PageHeader } from '@/components/page-header'
+import { useAuth } from '@/contexts/auth-context'
+import { apiForgotPassword } from '@/lib/auth'
 import { useTheme } from '@/components/theme-provider'
 import { fetchBackendSettings, updateBackendSettings } from '@/lib/db-api'
 
 export default function SettingsPage() {
+  const { user } = useAuth()
   const { isDarkMode, toggleTheme } = useTheme()
   const [settings, setSettings] = useState({
-    emailNotifications: true,
-    pushNotifications: false,
-    weeklyReports: true,
     autoAnalysis: false,
     dataSharing: false,
   })
-  const [userEmail, setUserEmail] = useState('')
   const [savedSuccess, setSavedSuccess] = useState(false)
+  const [resetNotice, setResetNotice] = useState('')
 
   useEffect(() => {
     async function loadSettings() {
-      const user = getUserProfile()
-      setUserEmail(user.email)
-
-      const userId = getOrCreateUserId()
-      const backendSettings = await fetchBackendSettings(userId)
-      setSettings(prev => ({
-        ...prev,
+      if (!user) return
+      const backendSettings = await fetchBackendSettings(String(user.id))
+      setSettings({
         autoAnalysis: backendSettings.auto_analysis,
         dataSharing: backendSettings.data_sharing,
-      }))
+      })
     }
     loadSettings()
-  }, [])
+  }, [user])
 
-  const handleToggle = async (key: string) => {
-    const userId = getOrCreateUserId()
-
+  const handleToggle = async (key: 'darkMode' | 'autoAnalysis' | 'dataSharing') => {
     if (key === 'darkMode') {
       toggleTheme()
       return
     }
+    if (!user) return
 
-    const nextValue = !settings[key as keyof typeof settings]
-    const newSettings = { ...settings, [key]: nextValue }
-    setSettings(newSettings)
+    const nextValue = !settings[key]
+    setSettings((prev) => ({ ...prev, [key]: nextValue }))
 
-    // Save immediately to backend DB
-    await updateBackendSettings(userId, {
+    await updateBackendSettings(String(user.id), {
       dark_mode: isDarkMode,
       auto_analysis: key === 'autoAnalysis' ? nextValue : settings.autoAnalysis,
       data_sharing: key === 'dataSharing' ? nextValue : settings.dataSharing,
@@ -59,8 +52,8 @@ export default function SettingsPage() {
   }
 
   const handleSave = async () => {
-    const userId = getOrCreateUserId()
-    await updateBackendSettings(userId, {
+    if (!user) return
+    await updateBackendSettings(String(user.id), {
       dark_mode: isDarkMode,
       auto_analysis: settings.autoAnalysis,
       data_sharing: settings.dataSharing,
@@ -69,63 +62,49 @@ export default function SettingsPage() {
     setTimeout(() => setSavedSuccess(false), 3000)
   }
 
-  const settingsSections = [
-    {
-      title: 'Notifications',
-      icon: Bell,
-      settings: [
-        {
-          id: 'emailNotifications',
-          label: 'Email Notifications',
-          description: 'Receive analysis updates via email',
-          checked: settings.emailNotifications,
-        },
-        {
-          id: 'pushNotifications',
-          label: 'Push Notifications',
-          description: 'Get instant push notifications for important updates',
-          checked: settings.pushNotifications,
-        },
-        {
-          id: 'weeklyReports',
-          label: 'Weekly Reports',
-          description: 'Receive a weekly summary of your analyses',
-          checked: settings.weeklyReports,
-        },
-      ],
-    },
+  const handlePasswordResetRequest = async () => {
+    if (!user?.email) return
+    try {
+      const res = await apiForgotPassword(user.email)
+      setResetNotice(res.message)
+    } catch (err) {
+      setResetNotice(err instanceof Error ? err.message : 'Unable to request password reset.')
+    }
+  }
+
+  const settingGroups = [
     {
       title: 'Display',
       icon: Eye,
-      settings: [
+      items: [
         {
-          id: 'darkMode',
+          id: 'darkMode' as const,
           label: 'Dark Mode',
-          description: 'Use dark theme by default',
+          description: 'Use the dark slate color scheme across the workspace',
           checked: isDarkMode,
         },
       ],
     },
     {
-      title: 'Advanced',
+      title: 'Analysis',
       icon: Zap,
-      settings: [
+      items: [
         {
-          id: 'autoAnalysis',
+          id: 'autoAnalysis' as const,
           label: 'Auto-Analysis',
-          description: 'Automatically analyze websites on schedule',
+          description: 'Save preference for scheduled automated site re-checks',
           checked: settings.autoAnalysis,
         },
       ],
     },
     {
-      title: 'Security',
+      title: 'Privacy',
       icon: Lock,
-      settings: [
+      items: [
         {
-          id: 'dataSharing',
+          id: 'dataSharing' as const,
           label: 'Data Sharing',
-          description: 'Allow data sharing with analytics partners',
+          description: 'Allow sharing anonymized telemetry with integrated analytics',
           checked: settings.dataSharing,
         },
       ],
@@ -133,91 +112,106 @@ export default function SettingsPage() {
   ]
 
   return (
-    <div className="p-6 md:p-8 space-y-8">
-      {/* Header */}
-      <div>
-        <h1 className="text-4xl font-bold text-foreground mb-2">Settings</h1>
-        <p className="text-muted-foreground">Manage your app preferences and settings saved in database</p>
-      </div>
+    <div className="max-w-4xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <PageHeader
+        title="Settings"
+        description="Configure appearance and persisted workspace preferences."
+      />
 
       {savedSuccess && (
-        <div className="flex items-center gap-2 p-4 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-300 text-sm font-semibold fade-in-up">
-          <CheckCircle className="w-5 h-5 text-emerald-400" />
-          Settings updated in SQLite database!
+        <div
+          role="status"
+          className="flex items-center gap-2.5 p-3.5 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 text-xs font-medium"
+        >
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0" />
+          <span>Settings updated in SQLite database!</span>
         </div>
       )}
 
-      {/* Settings Sections */}
-      <div className="space-y-6">
-        {settingsSections.map((section) => {
-          const Icon = section.icon
+      <div className="space-y-4">
+        {settingGroups.map((group) => {
+          const Icon = group.icon
           return (
-            <div key={section.title} className="glass-premium rounded-xl border border-border/40 overflow-hidden">
-              {/* Section Header */}
-              <div className="px-6 py-4 border-b border-border/30 flex items-center gap-3 bg-gradient-to-r from-card/50 to-card/30">
-                <Icon className="w-5 h-5 text-primary" />
-                <h2 className="text-lg font-semibold text-foreground">{section.title}</h2>
+            <section key={group.title} className="surface-card overflow-hidden">
+              <div className="px-6 py-3.5 border-b border-border bg-muted/30 flex items-center gap-2.5">
+                <Icon className="w-4 h-4 text-primary" />
+                <h2 className="text-sm font-semibold text-foreground">{group.title}</h2>
               </div>
 
-              {/* Settings List */}
-              <div className="divide-y divide-border/10">
-                {section.settings.map((setting) => (
+              <div className="divide-y divide-border">
+                {group.items.map((item) => (
                   <div
-                    key={setting.id}
-                    className="px-6 py-4 flex items-center justify-between hover:bg-card/30 transition-colors duration-200"
+                    key={item.id}
+                    className="px-6 py-4 flex items-center justify-between gap-4"
                   >
-                    <div>
-                      <p className="font-medium text-foreground">{setting.label}</p>
-                      <p className="text-sm text-muted-foreground mt-1">{setting.description}</p>
+                    <div className="space-y-0.5 min-w-0">
+                      <p id={`label-${item.id}`} className="text-sm font-medium text-foreground">
+                        {item.label}
+                      </p>
+                      <p className="text-xs text-muted-foreground">{item.description}</p>
                     </div>
-                    <label className="relative inline-flex items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={setting.checked}
-                        onChange={() => handleToggle(setting.id)}
-                        className="sr-only peer"
+
+                    <button
+                      type="button"
+                      role="switch"
+                      aria-checked={item.checked}
+                      aria-labelledby={`label-${item.id}`}
+                      onClick={() => handleToggle(item.id)}
+                      className={`relative inline-flex h-6 w-11 flex-shrink-0 items-center rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50 cursor-pointer ${
+                        item.checked
+                          ? 'bg-primary border-primary'
+                          : 'bg-muted border-border'
+                      }`}
+                    >
+                      <span
+                        className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
+                          item.checked ? 'translate-x-6' : 'translate-x-1'
+                        }`}
                       />
-                      <div className="w-11 h-6 bg-card border border-border/50 peer-focus:outline-none peer-focus:ring-2 peer-focus:ring-primary/50 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary" />
-                    </label>
+                    </button>
                   </div>
                 ))}
               </div>
-            </div>
+            </section>
           )
         })}
-      </div>
 
-      {/* Account Section */}
-      <div className="glass-premium rounded-xl border border-border/40 overflow-hidden">
-        <div className="px-6 py-4 border-b border-border/30 bg-gradient-to-r from-card/50 to-card/30">
-          <h2 className="text-lg font-semibold text-foreground">Account</h2>
-        </div>
-
-        <div className="p-6 space-y-4">
-          <div>
-            <label className="block text-sm font-medium text-foreground mb-2">Email Address</label>
-            <input
-              type="email"
-              value={userEmail || 'hari@example.com'}
-              disabled
-              className="w-full px-4 py-2 rounded-lg bg-card border border-border/50 text-foreground cursor-not-allowed opacity-60 text-sm"
-            />
+        {/* Account Security */}
+        <section className="surface-card overflow-hidden">
+          <div className="px-6 py-3.5 border-b border-border bg-muted/30 flex items-center gap-2.5">
+            <Shield className="w-4 h-4 text-primary" />
+            <h2 className="text-sm font-semibold text-foreground">Account</h2>
           </div>
 
-          <div className="flex gap-3">
-            <Button
-              onClick={() => alert('Password reset link sent to ' + userEmail)}
-              className="bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 text-xs font-semibold"
-            >
-              Reset Password
-            </Button>
+          <div className="p-6 space-y-4 max-w-xl">
+            <div className="space-y-1.5">
+              <label htmlFor="settings-email" className="block text-sm font-medium text-foreground">
+                Verified Email
+              </label>
+              <input
+                id="settings-email"
+                type="email"
+                value={user?.email || ''}
+                disabled
+                readOnly
+                className="w-full h-10 px-3 rounded-md bg-muted/60 border border-border text-sm text-muted-foreground cursor-not-allowed"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Button variant="outline" size="sm" onClick={handlePasswordResetRequest}>
+                Reset Password
+              </Button>
+              {resetNotice && (
+                <p className="text-xs text-muted-foreground leading-relaxed">{resetNotice}</p>
+              )}
+            </div>
           </div>
-        </div>
+        </section>
       </div>
 
-      {/* Save Button */}
-      <div className="flex gap-3">
-        <Button onClick={handleSave} className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white">
+      <div>
+        <Button onClick={handleSave} size="lg">
           Save Settings
         </Button>
       </div>

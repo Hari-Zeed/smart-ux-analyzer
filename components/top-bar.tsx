@@ -1,62 +1,78 @@
 'use client'
 
-import { Search, Bell, Settings, Sun, Moon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { Menu, Moon, Settings, Sun } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 import { useTheme } from '@/components/theme-provider'
 
-export function TopBar() {
+interface TopBarProps {
+  onOpenMobileMenu?: () => void
+}
+
+const ROUTE_TITLES: Array<{ prefix: string; label: string }> = [
+  { prefix: '/dashboard', label: 'Dashboard' },
+  { prefix: '/analyze', label: 'Website Analysis' },
+  { prefix: '/reports/', label: 'Report Details' },
+  { prefix: '/reports', label: 'Reports' },
+  { prefix: '/history', label: 'Analysis History' },
+  { prefix: '/profile', label: 'Account Profile' },
+  { prefix: '/settings', label: 'Workspace Settings' },
+]
+
+export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   const { isDarkMode, toggleTheme } = useTheme()
+  const pathname = usePathname()
+
+  const currentSection =
+    ROUTE_TITLES.find((r) => pathname === r.prefix || pathname.startsWith(r.prefix))?.label ??
+    'Smart UX'
 
   return (
-    <div className="h-16 border-b border-border bg-card/50 backdrop-blur-sm px-6 flex items-center justify-between glass">
-      {/* Search Bar */}
-      <div className="flex-1 max-w-md">
-        <div className="relative">
-          <Search className="absolute left-3 top-2.5 w-4 h-4 text-muted-foreground" />
-          <input
-            type="text"
-            placeholder="Search analyses..."
-            className="w-full pl-9 pr-4 py-2 rounded-lg bg-input border border-border text-foreground placeholder-muted-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 transition-all"
-          />
+    <header className="h-14 border-b border-border bg-card/90 backdrop-blur-sm px-4 sm:px-6 flex items-center justify-between gap-3 flex-shrink-0">
+      <div className="flex items-center gap-2.5 min-w-0">
+        {onOpenMobileMenu && (
+          <button
+            type="button"
+            onClick={onOpenMobileMenu}
+            aria-label="Open navigation menu"
+            className="md:hidden inline-flex items-center justify-center w-9 h-9 rounded-md border border-border bg-background text-foreground hover:bg-muted transition-colors"
+          >
+            <Menu className="w-4 h-4" />
+          </button>
+        )}
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="text-xs font-medium text-muted-foreground hidden sm:inline">
+            Smart UX
+          </span>
+          <span className="text-muted-foreground/50 hidden sm:inline">/</span>
+          <span className="text-sm font-medium text-foreground truncate">
+            {currentSection}
+          </span>
         </div>
       </div>
 
-      {/* Right side */}
-      <div className="flex items-center gap-4 ml-auto">
-        {/* Notifications */}
-        <Button
-          variant="ghost"
-          size="icon"
-          className="text-foreground hover:bg-sidebar-accent w-10 h-10 relative transition-all hover:scale-110"
-        >
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-destructive rounded-full animate-pulse" />
-        </Button>
-
-        {/* Theme Toggle */}
-        <Button
-          variant="ghost"
-          size="icon"
+      {/* Active Workspace Controls */}
+      <div className="flex items-center gap-2 flex-shrink-0">
+        <button
+          type="button"
           onClick={toggleTheme}
-          className="text-foreground hover:bg-sidebar-accent w-10 h-10 transition-all hover:scale-110"
-          title={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
           id="theme-toggle-btn"
+          aria-label={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
+          title={`Switch to ${isDarkMode ? 'light' : 'dark'} mode`}
+          className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-border bg-background text-foreground hover:bg-muted transition-colors cursor-pointer"
         >
-          {isDarkMode ? <Sun className="w-4 h-4 text-amber-400" /> : <Moon className="w-4 h-4 text-slate-700" />}
-        </Button>
+          {isDarkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
 
-        {/* Settings */}
-        <Link href="/settings">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-foreground hover:bg-sidebar-accent w-10 h-10 transition-all hover:scale-110"
-          >
-            <Settings className="w-4 h-4" />
-          </Button>
+        <Link
+          href="/settings"
+          aria-label="Settings"
+          title="Settings"
+          className="inline-flex items-center justify-center w-9 h-9 rounded-md border border-border bg-background text-foreground hover:bg-muted transition-colors"
+        >
+          <Settings className="w-4 h-4" />
         </Link>
       </div>
-    </div>
+    </header>
   )
 }

@@ -1,26 +1,26 @@
 'use client'
 
 import dynamic from 'next/dynamic'
-import { Suspense, useState, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { ArrowRight, Eye, Globe, Search, TrendingUp, Zap } from 'lucide-react'
 import { KPICard } from '@/components/kpi-card'
-import { ParticleBackground } from '@/components/particle-background'
-import { Zap, Eye, Target, TrendingUp, Sparkles, ExternalLink, ArrowRight, CheckCircle2, AlertTriangle, AlertCircle } from 'lucide-react'
+import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import { fetchReports } from '@/lib/db-api'
 import { useAuth } from '@/contexts/auth-context'
 import type { AnalysisResult } from '@/lib/api'
+import { AIInsights, getDataSourceMeta, getSuggestionSourceMeta } from '@/components/ai-insights'
 
-// Lazy load heavy components
 const CircularProgress = dynamic(
-  () => import('@/components/circular-progress').then(mod => ({ default: mod.CircularProgress })),
-  { loading: () => <div className="h-80 bg-card/50 rounded-xl animate-pulse" /> }
+  () => import('@/components/circular-progress').then((mod) => ({ default: mod.CircularProgress })),
+  { loading: () => <div className="h-56 bg-muted/40 rounded-md animate-pulse" /> },
 )
 
 const HeatmapVisualization = dynamic(
-  () => import('@/components/heatmap-visualization').then(mod => ({ default: mod.HeatmapVisualization })),
-  { loading: () => <div className="h-96 bg-card/50 rounded-xl animate-pulse" /> }
+  () => import('@/components/heatmap-visualization').then((mod) => ({ default: mod.HeatmapVisualization })),
+  { loading: () => <div className="h-72 bg-muted/40 rounded-md animate-pulse" /> },
 )
 
 function formatDate(dateStr: string): string {
@@ -44,25 +44,18 @@ function formatDate(dateStr: string): string {
   }
 }
 
-function getCategoryFromUrl(urlStr: string): string {
-  try {
-    const hostname = new URL(urlStr).hostname.replace('www.', '')
-    if (hostname.includes('shop') || hostname.includes('store')) return 'E-commerce'
-    if (hostname.includes('blog') || hostname.includes('news')) return 'Blog'
-    if (hostname.includes('docs') || hostname.includes('help')) return 'Documentation'
-    if (hostname.includes('app') || hostname.includes('dashboard')) return 'Web App'
-    return 'Website'
-  } catch {
-    return 'Website'
-  }
-}
-
 function scoreLabel(score: number): string {
   if (score >= 90) return 'Excellent'
   if (score >= 75) return 'Good'
   if (score >= 60) return 'Fair'
   if (score >= 40) return 'Needs Work'
   return 'Poor'
+}
+
+function scoreBadgeClass(score: number): string {
+  if (score >= 80) return 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-500/30'
+  if (score >= 60) return 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-500/30'
+  return 'bg-red-500/10 text-red-700 dark:text-red-300 border-red-500/30'
 }
 
 export default function DashboardPage() {
@@ -83,319 +76,295 @@ export default function DashboardPage() {
     loadData()
   }, [user])
 
-  const handleCtaAnalyze = () => {
+  const handleQuickAnalyze = (e: React.FormEvent) => {
+    e.preventDefault()
     const trimmed = ctaUrl.trim()
-    if (!trimmed) return
-    const encoded = encodeURIComponent(trimmed)
-    router.push(`/analyze?url=${encoded}`)
+    if (!trimmed) {
+      router.push('/analyze')
+      return
+    }
+    router.push(`/analyze?url=${encodeURIComponent(trimmed)}`)
   }
 
-  // Calculate real average stats from reports
   const total = reports.length
   const avgUx = total > 0 ? Math.round(reports.reduce((acc, r) => acc + r.ux_score, 0) / total) : 0
   const avgAcc = total > 0 ? Math.round(reports.reduce((acc, r) => acc + r.accessibility, 0) / total) : 0
   const avgPerf = total > 0 ? Math.round(reports.reduce((acc, r) => acc + r.performance, 0) / total) : 0
   const avgSeo = total > 0 ? Math.round(reports.reduce((acc, r) => acc + r.seo, 0) / total) : 0
-
   const latestReport = reports.length > 0 ? reports[0] : null
 
   return (
-    <div className="p-8 space-y-8">
-      {/* Hero Section with Particle Background */}
-      <div className="relative overflow-hidden rounded-2xl p-8 md:p-12 glass-premium glow-border">
-        <ParticleBackground />
+    <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <PageHeader
+        title="Dashboard"
+        description={`Welcome back, ${user?.name || 'User'}. Monitor saved website audits and launch new UX analyses.`}
+        actions={
+          <Link href="/analyze">
+            <Button size="lg">
+              Analyze Website
+              <ArrowRight className="w-4 h-4" />
+            </Button>
+          </Link>
+        }
+      />
 
-        <div className="relative z-10">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 border border-primary/20 mb-4">
-              <div className="w-2 h-2 bg-primary rounded-full animate-pulse" />
-              <span className="text-xs font-semibold text-primary">
-                Welcome back, {user?.name || 'User'}!
-              </span>
-            </div>
-            <h1 className="text-5xl md:text-6xl font-bold mb-4">
-              <span className="gradient-text">Optimize Your UX</span>
-              <br />
-              <span className="text-foreground">with AI Insights</span>
-            </h1>
-            <p className="text-muted-foreground text-lg max-w-xl">
-              Analyze, improve, and perfect your website&apos;s user experience with cutting-edge AI technology
-            </p>
+      {/* Quick URL Launch Bar */}
+      <section className="surface-card p-4 sm:p-5" aria-label="Quick URL analysis">
+        <form onSubmit={handleQuickAnalyze} className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
+          <div className="relative flex-1">
+            <Globe className="w-4 h-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <label htmlFor="dashboard-url-input" className="sr-only">
+              Website URL to analyze
+            </label>
+            <input
+              id="dashboard-url-input"
+              type="url"
+              value={ctaUrl}
+              onChange={(e) => setCtaUrl(e.target.value)}
+              placeholder="Enter website URL to inspect (e.g. https://example.com)"
+              autoComplete="url"
+              autoCapitalize="none"
+              spellCheck={false}
+              className="w-full h-10 pl-9 pr-3 rounded-md bg-input border border-border text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary"
+            />
           </div>
-        </div>
-      </div>
+          <Button id="dashboard-analyze-btn" type="submit" size="lg" variant="secondary" className="border">
+            <Zap className="w-4 h-4 text-primary" />
+            <span>Start Audit</span>
+          </Button>
+        </form>
+      </section>
 
-      {/* KPI Cards Grid — Powered by Real Database Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+      {/* Summary KPI Cards — Real User Report Aggregates */}
+      <section aria-label="Score overview" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <KPICard
           title="UX Score"
-          value={total > 0 ? `${avgUx}` : '--'}
+          value={total > 0 ? avgUx : '--'}
           unit={total > 0 ? '/100' : ''}
           icon={Zap}
-          trend={total > 0 ? `${total} real analyses` : 'No data yet'}
+          trend={total === 1 ? '1 saved analysis' : total > 1 ? `${total} saved analyses` : 'No data yet'}
           color="primary"
-          chartData={reports.length > 0 ? reports.slice(0, 7).map(r => r.ux_score).reverse() : [65, 70, 75, 82, 87, 85, 92]}
+          chartData={reports.length > 0 ? reports.slice(0, 7).map((r) => r.ux_score).reverse() : undefined}
         />
         <KPICard
           title="Accessibility Score"
-          value={total > 0 ? `${avgAcc}` : '--'}
+          value={total > 0 ? avgAcc : '--'}
           unit={total > 0 ? '/100' : ''}
           icon={Eye}
-          trend={total > 0 ? `Avg across ${total} reports` : 'No data yet'}
+          trend={total === 1 ? '1 saved report' : total > 1 ? `Avg across ${total} reports` : 'No data yet'}
           color="accent"
-          chartData={reports.length > 0 ? reports.slice(0, 7).map(r => r.accessibility).reverse() : [78, 82, 85, 88, 90, 91, 92]}
+          chartData={reports.length > 0 ? reports.slice(0, 7).map((r) => r.accessibility).reverse() : undefined}
         />
         <KPICard
           title="SEO Score"
-          value={total > 0 ? `${avgSeo}` : '--'}
+          value={total > 0 ? avgSeo : '--'}
           unit={total > 0 ? '/100' : ''}
-          icon={Target}
-          trend={total > 0 ? `Avg across ${total} reports` : 'No data yet'}
+          icon={Search}
+          trend={total === 1 ? '1 saved report' : total > 1 ? `Avg across ${total} reports` : 'No data yet'}
           color="emerald"
-          chartData={reports.length > 0 ? reports.slice(0, 7).map(r => r.seo).reverse() : [55, 62, 68, 72, 75, 77, 78]}
+          chartData={reports.length > 0 ? reports.slice(0, 7).map((r) => r.seo).reverse() : undefined}
         />
         <KPICard
           title="Performance Index"
-          value={total > 0 ? `${avgPerf}` : '--'}
+          value={total > 0 ? avgPerf : '--'}
           unit={total > 0 ? '/100' : ''}
           icon={TrendingUp}
-          trend={total > 0 ? `Avg across ${total} reports` : 'No data yet'}
+          trend={total === 1 ? '1 saved report' : total > 1 ? `Avg across ${total} reports` : 'No data yet'}
+          note={
+            total > 0
+              ? 'PageSpeed/HTML load signal — not proof the site is defect-free.'
+              : undefined
+          }
           color="amber"
-          chartData={reports.length > 0 ? reports.slice(0, 7).map(r => r.performance).reverse() : [70, 74, 76, 80, 82, 83, 84]}
+          chartData={reports.length > 0 ? reports.slice(0, 7).map((r) => r.performance).reverse() : undefined}
         />
-      </div>
+      </section>
 
-      {/* Main Content Grid */}
+      {/* Recent Analyses Table + Latest Report Snapshot */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Left Column — Real Recent Analyses Table */}
-        <div className="lg:col-span-2 glass-premium rounded-xl border border-border/40 overflow-hidden">
-          <div className="px-6 py-4 border-b border-border/30 flex items-center justify-between bg-gradient-to-r from-card/80 to-card/40">
+        <section className="lg:col-span-2 surface-card overflow-hidden flex flex-col">
+          <div className="px-5 py-4 border-b border-border flex items-center justify-between gap-3">
             <div>
-              <h2 className="text-lg font-semibold text-foreground">Recent Analyses</h2>
-              <p className="text-xs text-muted-foreground mt-1">Real analysis results from SQLite database</p>
+              <h2 className="text-sm font-semibold text-foreground">Recent Analyses</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                Saved website audits ordered by most recent run
+              </p>
             </div>
-            <Link href="/reports">
-              <Button className="bg-gradient-to-r from-primary to-accent hover:opacity-90 text-white text-sm">
-                View All ({reports.length}) →
-              </Button>
+            <Link href="/reports" className="text-xs font-medium text-primary hover:underline flex-shrink-0">
+              View All ({total}) &rarr;
             </Link>
           </div>
 
-          <div className="overflow-x-auto">
-            {loading ? (
-              <div className="p-8 space-y-3">
-                {[1, 2, 3].map(i => (
-                  <div key={i} className="h-12 bg-card/40 rounded-lg animate-pulse" />
-                ))}
+          {loading ? (
+            <div className="p-5 space-y-3">
+              {[1, 2, 3].map((i) => (
+                <div key={i} className="h-11 bg-muted/50 rounded-md animate-pulse" />
+              ))}
+            </div>
+          ) : reports.length === 0 ? (
+            <div className="py-12 px-6 text-center space-y-3 my-auto">
+              <Globe className="w-8 h-8 mx-auto text-muted-foreground/50" />
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-foreground">No analyses recorded yet</p>
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Submit a public URL above or open the Website Analysis workflow to generate your first saved report.
+                </p>
               </div>
-            ) : reports.length === 0 ? (
-              <div className="py-16 px-6 text-center space-y-4">
-                <Sparkles className="w-10 h-10 mx-auto text-primary/40 animate-pulse" />
-                <div>
-                  <p className="text-sm font-semibold text-foreground">No analyses performed yet</p>
-                  <p className="text-xs text-muted-foreground mt-1">Run your first analysis to see real-time SQLite data here.</p>
-                </div>
-                <Link href="/analyze" className="inline-block">
-                  <Button className="bg-gradient-to-r from-primary to-accent text-white text-xs font-semibold">
-                    Analyze a Site Now <ArrowRight className="w-3.5 h-3.5 ml-1.5" />
-                  </Button>
+              <div className="pt-1">
+                <Link href="/analyze">
+                  <Button size="sm">Analyze Website</Button>
                 </Link>
               </div>
-            ) : (
-              <table className="w-full">
+            </div>
+          ) : (
+            <div
+              className="overflow-x-auto"
+              tabIndex={0}
+              role="region"
+              aria-label="Recent website analyses"
+            >
+              <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-border/20 bg-card/50">
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Website</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Category</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Score</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Date</th>
-                    <th className="px-6 py-3 text-left text-xs font-semibold text-muted-foreground uppercase tracking-wider">Status</th>
+                  <tr className="border-b border-border bg-muted/40">
+                    <th className="px-5 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Website
+                    </th>
+                    <th className="px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Source
+                    </th>
+                    <th className="px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      UX Score
+                    </th>
+                    <th className="px-4 py-2.5 text-[11px] font-medium uppercase tracking-wider text-muted-foreground whitespace-nowrap">
+                      Analyzed
+                    </th>
+                    <th className="px-5 py-2.5 text-right text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
+                      Report
+                    </th>
                   </tr>
                 </thead>
-                <tbody>
-                  {reports.slice(0, 5).map((item, idx) => (
-                    <tr
-                      key={item.id}
-                      onClick={() => router.push('/reports')}
-                      className="border-b border-border/10 hover:bg-primary/5 transition-all duration-300 card-hover cursor-pointer"
-                      style={{ animationDelay: `${idx * 50}ms` }}
-                    >
-                      <td className="px-6 py-4 text-sm text-foreground font-medium max-w-[200px] truncate">
-                        {item.url}
-                      </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground">
-                        {getCategoryFromUrl(item.url)}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className="inline-flex items-center gap-2">
-                          <span className="font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
-                            {item.ux_score}
+                <tbody className="divide-y divide-border">
+                  {reports.slice(0, 6).map((item) => {
+                    const sourceMeta = getDataSourceMeta(item.data_source)
+                    return (
+                      <tr
+                        key={item.id}
+                        className="hover:bg-muted/35 transition-colors"
+                      >
+                        <td className="px-5 py-3 text-sm font-medium text-foreground max-w-[220px] truncate">
+                          <Link href={`/reports/${item.id}`} className="hover:text-primary transition-colors">
+                            {item.url}
+                          </Link>
+                        </td>
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${sourceMeta.badgeClass}`}>
+                            {item.data_source === 'pagespeed' ? 'PageSpeed' : 'HTML-Only'}
                           </span>
-                          <div className="w-16 h-2 bg-border/50 rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-500"
-                              style={{ width: `${item.ux_score}%` }}
-                            />
-                          </div>
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-sm text-muted-foreground whitespace-nowrap">
-                        {formatDate(item.created_at)}
-                      </td>
-                      <td className="px-6 py-4 text-sm">
-                        <span className="inline-block px-3 py-1.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-semibold border border-emerald-500/30">
-                          Analyzed
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                        </td>
+                        <td className="px-4 py-3 text-xs whitespace-nowrap">
+                          <span className={`inline-flex items-center px-2 py-0.5 rounded border font-medium tabular-metrics ${scoreBadgeClass(item.ux_score)}`}>
+                            {item.ux_score}/100
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-xs text-muted-foreground whitespace-nowrap tabular-metrics">
+                          {formatDate(item.created_at)}
+                        </td>
+                        <td className="px-5 py-3 text-right whitespace-nowrap">
+                          <Link
+                            href={`/reports/${item.id}`}
+                            className="text-xs font-medium text-primary hover:underline"
+                          >
+                            #{item.id} &rarr;
+                          </Link>
+                        </td>
+                      </tr>
+                    )
+                  })}
                 </tbody>
               </table>
-            )}
-          </div>
-        </div>
+            </div>
+          )}
+        </section>
 
-        {/* Right Column — Overall Real UX Score */}
-        <Suspense fallback={<div className="h-80 bg-card/50 rounded-xl animate-pulse" />}>
-          <div className="glass-premium rounded-xl border border-border/40 overflow-hidden p-6 flex flex-col items-center justify-center">
-            <h3 className="text-center text-sm font-semibold text-muted-foreground uppercase tracking-wider mb-4">
-              Overall UX Score
-            </h3>
-            <CircularProgress
-              value={latestReport ? latestReport.ux_score : (avgUx || 0)}
-              label={latestReport ? scoreLabel(latestReport.ux_score) : (avgUx > 0 ? scoreLabel(avgUx) : 'No Data')}
-              sublabel={latestReport ? `Latest analysis for ${latestReport.url}` : 'Run an analysis to get real scores'}
-              color="primary"
-            />
-            <div className="w-full mt-6 pt-6 border-t border-border/30 space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="text-muted-foreground">Total Reports Saved</span>
-                <span className="text-emerald-400 font-semibold">{total}</span>
-              </div>
-              <Button
-                onClick={() => router.push('/reports')}
-                className="w-full bg-primary/20 hover:bg-primary/30 text-primary border border-primary/30 text-xs font-semibold"
-              >
-                View detailed reports ({total}) →
+        <section className="surface-card p-5 flex flex-col justify-between">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Latest Snapshot</h2>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              Most recent saved UX evaluation
+            </p>
+          </div>
+
+          <div className="py-4 flex justify-center">
+            <Suspense fallback={<div className="h-48 w-48 rounded-full bg-muted animate-pulse" />}>
+              <CircularProgress
+                value={latestReport ? latestReport.ux_score : 0}
+                label={latestReport ? scoreLabel(latestReport.ux_score) : 'No Data'}
+                sublabel={latestReport ? latestReport.url : 'Run an analysis to populate metrics'}
+                size={176}
+              />
+            </Suspense>
+          </div>
+
+          <div className="pt-4 border-t border-border space-y-3">
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-muted-foreground">Total Reports Saved</span>
+              <span className="font-semibold text-foreground tabular-metrics">{total}</span>
+            </div>
+            <Link href={latestReport ? `/reports/${latestReport.id}` : '/reports'} className="block">
+              <Button variant="outline" className="w-full" size="sm">
+                {latestReport ? `Open Report #${latestReport.id}` : 'View Reports'}
               </Button>
-            </div>
+            </Link>
           </div>
-        </Suspense>
+        </section>
       </div>
 
-      {/* AI Insights & Attention Heatmap */}
+      {/* Recommendations + UX Priority & Conceptual Attention Model */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        {/* Real AI-Powered Suggestions from Latest Report */}
-        <Suspense fallback={<div className="h-96 bg-card/50 rounded-xl animate-pulse" />}>
-          <div className="glass-premium rounded-xl border border-border/40 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                <Zap className="w-5 h-5 text-primary" />
-                AI-Powered Suggestions
-              </h3>
-              {latestReport && (
-                <span className="text-xs text-muted-foreground">From {latestReport.url}</span>
-              )}
-            </div>
-
-            {latestReport && latestReport.suggestions && latestReport.suggestions.length > 0 ? (
-              <div className="space-y-4 max-h-[320px] overflow-y-auto pr-1">
-                {latestReport.suggestions.map((s, idx) => (
-                  <div
-                    key={idx}
-                    className="p-4 rounded-xl bg-card/40 border border-border/30 space-y-1 hover:border-primary/30 transition-all"
-                  >
-                    <div className="flex items-center justify-between">
-                      <h4 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                        <Sparkles className="w-4 h-4 text-primary" />
-                        {s.title}
-                      </h4>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${
-                          s.priority === 'High'
-                            ? 'bg-red-500/20 text-red-300 border-red-500/30'
-                            : s.priority === 'Medium'
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500/30'
-                            : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
-                        }`}
-                      >
-                        {s.priority} Priority
-                      </span>
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed pl-6">{s.description}</p>
-                  </div>
-                ))}
+        {(() => {
+          const sugMeta = getSuggestionSourceMeta(latestReport?.suggestion_source)
+          return (
+            <section className="surface-card p-5 space-y-4">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div className="flex items-center flex-wrap gap-2">
+                  <h2 className="text-sm font-semibold text-foreground">
+                    {latestReport ? sugMeta.heading : 'Recommendations'}
+                  </h2>
+                  {latestReport && (
+                    <span className={`px-2 py-0.5 rounded text-[11px] font-medium ${sugMeta.badgeClass}`}>
+                      {sugMeta.badge}
+                    </span>
+                  )}
+                </div>
+                {latestReport && (
+                  <span className="text-xs text-muted-foreground truncate max-w-[200px]" title={latestReport.url}>
+                    {latestReport.url}
+                  </span>
+                )}
               </div>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-10 text-center text-muted-foreground space-y-3">
-                <Zap className="w-10 h-10 opacity-30" />
-                <p className="text-sm font-medium">No analysis yet</p>
-                <p className="text-xs opacity-70 max-w-xs">
-                  Run an analysis from the Analyze page to see real AI-powered suggestions here.
-                </p>
-                <Button
-                  onClick={() => router.push('/analyze')}
-                  className="mt-2 bg-gradient-to-r from-primary to-accent text-white text-xs font-semibold"
-                >
-                  Analyze a Site →
-                </Button>
+
+              <div className={(latestReport?.suggestions?.length ?? 0) > 0 ? 'max-h-[420px] overflow-y-auto pr-1' : ''}>
+                <AIInsights
+                  suggestions={latestReport?.suggestions}
+                  suggestionSource={latestReport?.suggestion_source}
+                  hasReport={Boolean(latestReport)}
+                  reportId={latestReport?.id}
+                  reportUrl={latestReport?.url}
+                />
               </div>
-            )}
-          </div>
-        </Suspense>
+            </section>
+          )
+        })()}
 
-        {/* Real Attention Heatmap visualization */}
-        <Suspense fallback={<div className="h-96 bg-card/50 rounded-xl animate-pulse" />}>
-          <div className="glass-premium rounded-xl border border-border/40 p-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-semibold text-foreground">User Attention Heatmap</h3>
-              <Link href="/reports" className="text-xs text-primary hover:text-primary/80 transition-colors">
-                View Full Analysis →
-              </Link>
-            </div>
-            <HeatmapVisualization uxScore={latestReport ? latestReport.ux_score : (avgUx || 75)} />
-          </div>
-        </Suspense>
-      </div>
-
-      {/* CTA Section */}
-      <div className="glass-premium rounded-xl border border-border/40 overflow-hidden p-8 text-center">
-        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary/10 border border-primary/20 mb-4 mx-auto">
-          <Zap className="w-4 h-4 text-primary" />
-          <span className="text-sm font-semibold text-primary">Analyze any website in seconds</span>
-        </div>
-        <h2 className="text-2xl md:text-3xl font-bold gradient-text mb-2">Ready to Improve Your UX?</h2>
-        <p className="text-muted-foreground mb-6 max-w-2xl mx-auto">
-          Get AI-powered insights to improve your website&apos;s user experience and boost conversions
-        </p>
-        <input
-          id="dashboard-url-input"
-          type="url"
-          value={ctaUrl}
-          onChange={(e) => setCtaUrl(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleCtaAnalyze()}
-          placeholder="https://example.com"
-          className="w-full max-w-xl px-6 py-3 rounded-lg bg-input border border-border/50 text-foreground placeholder-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 mb-4"
-        />
-        <div className="flex gap-3 justify-center">
-          <button
-            id="dashboard-analyze-btn"
-            onClick={handleCtaAnalyze}
-            className="relative px-8 py-3 rounded-lg font-semibold text-white bg-gradient-to-r from-primary to-accent hover:shadow-lg hover:shadow-primary/40 transition-all duration-200 transform hover:scale-105"
-          >
-            <Zap className="w-4 h-4 inline mr-2" />
-            Analyze Now
-          </button>
-        </div>
-      </div>
-
-      {/* Footer */}
-      <div className="flex flex-col items-center justify-center gap-4 py-8 text-center text-xs text-muted-foreground">
-        <div className="flex gap-2">
-          <div className="w-2 h-2 rounded-full bg-primary animate-pulse" />
-          <span className="font-medium">Powered by Advanced AI</span>
-        </div>
-        <p>© 2025 Smart UX Analyzer. All rights reserved.</p>
+        <section className="surface-card p-5">
+          <Suspense fallback={<div className="h-72 bg-muted/40 rounded-md animate-pulse" />}>
+            <HeatmapVisualization
+              key={latestReport?.id ?? 'none'}
+              uxScore={latestReport ? latestReport.ux_score : avgUx}
+              report={latestReport}
+            />
+          </Suspense>
+        </section>
       </div>
     </div>
   )

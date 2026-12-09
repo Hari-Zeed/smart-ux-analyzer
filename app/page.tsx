@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { BrandMark } from '@/components/brand-mark'
 import { useAuth } from '@/contexts/auth-context'
 
 export default function RootPage() {
@@ -17,37 +18,14 @@ export default function RootPage() {
     }
   }, [isAuthenticated, isLoading, router])
 
-  // Brief splash while auth resolves
   return (
-    <div
-      style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'radial-gradient(ellipse at 50% 50%, #1a0533 0%, #080012 50%, #020008 100%)',
-      }}
-    >
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '16px' }}>
+    <div className="min-h-screen flex items-center justify-center bg-background text-foreground px-4">
+      <div className="surface-card px-6 py-5 flex items-center gap-3.5">
+        <BrandMark subtitle="Loading workspace…" />
         <div
-          style={{
-            width: 48,
-            height: 48,
-            borderRadius: 14,
-            background: 'linear-gradient(135deg, #818cf8, #7c3aed)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            boxShadow: '0 0 40px rgba(124,58,237,0.4)',
-            animation: 'pulse 2s ease-in-out infinite',
-          }}
-        >
-          <svg width="24" height="24" viewBox="0 0 28 28" fill="none">
-            <path d="M14 2L25 8v12L14 26 3 20V8L14 2z" fill="rgba(255,255,255,0.9)" />
-            <path d="M10 14l3 3 5-6" stroke="#7c3aed" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </div>
-        <p style={{ color: '#9ca3af', fontSize: '0.875rem' }}>Loading Smart UX…</p>
+          className="w-4 h-4 rounded-full border-2 border-border border-t-primary animate-spin ml-2"
+          aria-hidden="true"
+        />
       </div>
     </div>
   )
