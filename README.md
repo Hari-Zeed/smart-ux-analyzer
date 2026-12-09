@@ -1,15 +1,34 @@
-# Smart UX Analyzer
+# Smart UX Analyzer — AI-Powered UX Intelligence Platform
 
-Full-stack UX auditing platform built with **Next.js (App Router)**, **FastAPI**, and **SQLite**. It analyzes target URLs using SSRF-hardened HTML inspection, optional Google PageSpeed Insights (Lighthouse) metrics, UX heuristic scoring, an Illustrative Attention Model heatmap, rule-based and optional Claude AI recommendations, and ReportLab PDF export.
+Full-stack UX auditing platform built with **Next.js (App Router)**, **FastAPI**, and **SQLite**. It evaluates website usability, accessibility, SEO, and performance using SSRF-hardened static HTML inspection, optional Google PageSpeed Insights (Lighthouse) metrics, UX heuristic scoring, an Illustrative Attention Model, rule-based and optional Claude AI recommendations, and ReportLab PDF export.
+
+**Live Demo:** [https://smart-ux-analyzer.vercel.app](https://smart-ux-analyzer.vercel.app)
+
+## Key Features
+
+- Usability, accessibility, SEO, and performance scoring combining measured PageSpeed Insights metrics with static HTML heuristics
+- Transparent score methodology, Core Web Vitals telemetry, and honest handling of WAF/bot-challenged or HTML-unavailable responses
+- Rule-based UX diagnostics with optional Claude AI recommendations (`claude-3-haiku-20240307`) and clear source attribution
+- Illustrative Attention Model (`Click`, `Move`, `Scroll`) derived from audit structure and findings
+- Interactive dashboard, saved report history, and multi-page ReportLab PDF exports
+- Email/password authentication and optional Google Sign-In
+
+## Tech Stack
+
+- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS (`vercel.json` deployment config included)
+- **Backend:** FastAPI, Python, SQLite, BeautifulSoup4 / lxml, ReportLab
+- **Optional Integrations:** Google PageSpeed Insights API, Anthropic Claude API, Google Identity Services (OAuth)
 
 ## Prerequisites
 
 - **Node.js** 20+ and **pnpm** (recommended, `pnpm-lock.yaml` included) or **npm**
 - **Python** 3.12+ (with `venv`)
 
-## 1. Install Frontend Dependencies
+## 1. Clone & Install Frontend Dependencies
 
 ```bash
+git clone https://github.com/Hari-Zeed/smart-ux-analyzer.git
+cd smart-ux-analyzer
 pnpm install
 # or: npm install
 ```
